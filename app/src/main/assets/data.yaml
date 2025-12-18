@@ -1,0 +1,251 @@
+names:
+  0: Gun Kill Message
+  1: Teammate List
+  2: Player Outfit
+  3: Remaining Players Count
+  4: Finished Players Count
+  5: Parachute
+  6: Mini Map
+  7: Turn Left
+  8: Turn Right
+  9: Speed UP
+  10: Speed Down
+  11: In Vehicle
+  12: Date and Time
+  13: Selected Mode
+  14: Glider
+  15: Alive Teammates
+  16: Bagpack
+  17: Dead Teammates
+  18: Disconnected Player
+  19: Recalls Available
+  20: Throwable Equipments/Item
+  21: Energy Drink
+  22: Health Kit
+  23: Med Kit
+  24: Bandages
+  25: Battery and Latency
+  26: Player Health Bar
+  27: Horn
+  28: Location Marker
+  29: Free Look Eye
+  30: Message/Quick Chat Option
+  31: Safe Zone Timer
+  32: MG3
+  33: M416
+  34: Vehicle Speed
+  35: Fire Button
+  36: Left Fire Button
+  37: Scope In/Out
+  38: UMP45
+  39: Jump
+  40: Reload
+  41: Settings
+  42: Joystick
+  43: DP-28
+  44: Outdoor View
+  45: Recalls Unavailable
+  46: Knockdown Message
+  47: Knockdown Player
+  48: Using Adrenaline
+  49: Crouch
+  50: Prone
+  51: Teammates Chat Message
+  52: Headshot Kill Message
+  53: Headshot Knockdown Message
+  54: Left and Right Peek
+  55: Enemy Footsteps
+  56: Nearby Items
+  57: Loot Crate Items
+  58: Legend
+  59: Marmoris X Suit
+  60: Game Missions
+  61: Scope View
+  62: M249
+  63: SCAR-L
+  64: AKM
+  65: HUD Screen
+  66: Loading Screen
+  67: Full Map
+  68: Safe Zone Area
+  69: Airplane
+  70: Titan
+  71: Using Health Kit
+  72: Using Energy Drink
+  73: Spectating Player
+  74: Players
+  75: Squad Ranking
+  76: Rank
+  77: Player Profile
+  78: Friends
+  79: Game events
+  80: Game Modes
+  81: Highest RP Player
+  82: Dacia
+  83: FPP-TPP Switch Option
+  84: Location Marked
+  85: Follow/Unfollow Button
+  86: Shop Currency
+  87: Mirado
+  88: Fuel in Vehicle
+  89: Health Bar of Vehicle
+  90: Auto Accelerate
+  91: Seating Option
+  92: Coupe RB
+  93: Two-Seater Side Car
+  94: Total Number of Players in Lobby
+  95: Titan Health Bar
+  96: AUG
+  97: M762
+  98: Mercury Soldier Set
+  99: Recall Request
+  100: Groza
+  101: Type of Scope
+  102: UAZ
+  103: Companion
+  104: Sprint
+  105: Using Bandage
+  106: Revive
+  107: Buggy
+  108: In Game Mic Settings
+  109: Painkiller
+  110: Dagger
+  111: Quick Scope Switch Button
+  112: Microphone
+  113: Speaker
+  114: Emote
+  115: Loot Crate Button
+  116: Rp Respect Button
+  117: Report Button
+  118: Like Button
+  119: Ace Eliminator
+  120: Altitude
+  121: Diving Speed
+  122: Adrenaline Syringe
+  123: Vehicle Drive By
+  124: Fall Knocked Down
+  125: Grenade Cooktime
+  126: High Toss
+  127: Ranked Match
+  128: Unranked Match
+  129: Forest Elf set
+  130: Fiore X Suit
+  131: Player Collection Level
+  132: Match Starting Countdown
+  133: RP Badge
+  134: Airplane Inside View
+  135: Airplane Inside Animation
+  136: Wingman Highest RP Player
+  137: Player Title
+  138: Selected Graphics
+  139: Spaceship Beacon Timer
+  140: Wingman
+  141: Highest RP Players in Airplane
+  142: Hot Drop
+  143: RP/BP Missions
+  144: Map Zoom In/Zoom Out
+  145: Arctic Conqueror Set
+  146: Cosmic Burger
+  147: Honey Badger
+  148: ACE32
+  149: Dagger Kill Message
+  150: Crosshair
+  151: Finished Message
+  152: Grenade Knockdown
+  153: Zone Knockdown Message
+  154: Smoke Grenade (Effects)
+  155: Spawn Island
+  156: Reviving Knocked Player
+  157: Molotov Cocktail (Effects)
+  158: Knocked Player Health Bar
+  159: ASM Abakan
+  160: Player card
+  161: Anukhra X Suit
+  162: Player Rating
+  163: Tier Points Increase/Decrease
+  164: Player Recent Matches Results
+  165: S1897
+  166: Explosive Crossbow
+  167: Playzone Finish Message
+  168: Companion Spectating
+  169: Iridescence X Suit
+  170: Prime Membership
+  171: AG Currency
+  172: UC Currency
+  173: Bonus Pass
+  174: Royal Pass
+  175: Crate
+  176: Shop
+  177: Rank Protection
+  178: Transformer Special Ability
+  179: Transformer Knockdown
+  180: Transformer Health Bar
+  181: Optimus Prime
+  182: Megatron
+  183: Molotov Cocktail Knockdown
+  184: Molotov Cocktail Finish
+  185: P90
+  186: S12K
+  187: Fist
+  188: Underworld Guide Set
+  189: Riding Hoverboard
+  190: Player's Backpack Inventory
+  191: Firearm Attachments
+  192: Currently Equipped Gun Slot
+  193: Currently Equipped Pistol Slot
+  194: Dismantle Items
+  195: Melee Weapon Slot
+  196: Thompson
+  197: Iron Sight of Gun
+  198: Grenade Finish Message
+  199: Hit Marker
+  200: Player Drowned Knocked Down
+  201: UZI
+  202: Holographic Scope Sight
+  203: Player Statistics
+  204: 4x Scope Sight
+  205: Recalling using Recall tower
+  206: Space Gift
+  207: Tier Performance Graph
+  208: Match Result
+  209: DSR
+  210: 3x Scope Sight
+  211: Melee Weapon Knockdown
+  212: Transformer Kill Message
+  213: Red Dot Scope Sight
+  214: Transformer Vehicle Speed
+  215: Opening SOS DROP
+  216: Melee Weapon Kill Message
+  217: PP-19 Bizon
+  218: Cinematic Space View
+  219: Redzone Player Knockdown Message
+  220: Player Finished Animation
+  221: Self Rescue
+  222: MVP Showcase Emote
+  223: Monster Truck
+  224: Timewarp Portal
+  225: 2x Scope
+  226: 3x Scope
+  227: 4x Scope
+  228: 6x Scope
+  229: 8x Scope
+  230: Extended Quickdraw Mag (AR)
+  231: Compensator (AR)
+  232: Suppressor (AR)
+  233: Angled Foregrip
+  234: Vertical Foregrip
+  235: Barrel Extender (AR)
+  236: Laser Sight Attachment
+  237: Full-Auto Mod Attachment
+  238: Tactical Gunpowder Tool
+  239: Gun Shield Attachment
+  240: Extended Quickdraw Mag (SMG,Pistols)
+  241: Barrel Extender (Snipers)
+  242: Barrel Extender (SMG)
+  243: Suppressor (Snipers)
+  244: Extended Quickdraw Mag (Snipers)
+  245: Extended Drum Mag (AR)
+  246: Economic Grip (AR)
+path: .
+train: data/train.txt
+val: data/val.txt

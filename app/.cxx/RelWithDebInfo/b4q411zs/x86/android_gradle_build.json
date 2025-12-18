@@ -1,0 +1,38 @@
+{
+  "buildFiles": [
+    "/Users/rooter/Downloads/pub-yolo-android/app/src/main/cpp/CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "/Users/rooter/Library/Android/sdk/cmake/3.22.1/bin/ninja",
+      "-C",
+      "/Users/rooter/Downloads/pub-yolo-android/app/.cxx/RelWithDebInfo/b4q411zs/x86",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "/Users/rooter/Library/Android/sdk/cmake/3.22.1/bin/ninja",
+    "-C",
+    "/Users/rooter/Downloads/pub-yolo-android/app/.cxx/RelWithDebInfo/b4q411zs/x86",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "image_processing::@6890427a1f51a3e7e1df": {
+      "toolchain": "toolchain",
+      "abi": "x86",
+      "artifactName": "image_processing",
+      "output": "/Users/rooter/Downloads/pub-yolo-android/app/build/intermediates/cxx/RelWithDebInfo/b4q411zs/obj/x86/libimage_processing.so",
+      "runtimeFiles": []
+    }
+  },
+  "toolchains": {
+    "toolchain": {
+      "cCompilerExecutable": "/Users/rooter/Library/Android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/darwin-x86_64/bin/clang.lld",
+      "cppCompilerExecutable": "/Users/rooter/Library/Android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/darwin-x86_64/bin/clang++.lld"
+    }
+  },
+  "cFileExtensions": [],
+  "cppFileExtensions": [
+    "cpp"
+  ]
+}

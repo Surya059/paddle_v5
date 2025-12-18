@@ -1,0 +1,3 @@
+/Users/rooter/Downloads/pub-yolo-android/app/.cxx/RelWithDebInfo/405n592v/armeabi-v7a/CMakeFiles/image_processing.dir
+/Users/rooter/Downloads/pub-yolo-android/app/.cxx/RelWithDebInfo/405n592v/armeabi-v7a/CMakeFiles/edit_cache.dir
+/Users/rooter/Downloads/pub-yolo-android/app/.cxx/RelWithDebInfo/405n592v/armeabi-v7a/CMakeFiles/rebuild_cache.dir

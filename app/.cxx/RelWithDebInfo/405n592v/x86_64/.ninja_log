@@ -1,0 +1,7 @@
+# ninja log v5
+1	28	1762514433484412423	build.ninja	e277900f7179fc27
+0	35	1756722851250409312	CMakeFiles/image_processing.dir/image_processing.cpp.o	5ff98ba393616c43
+0	3	0	clean	b3d4d4783446f5c5
+35	86	1756722851301200260	/Users/rooter/Downloads/pub-yolo-android/app/build/intermediates/cxx/RelWithDebInfo/405n592v/obj/x86_64/libimage_processing.so	6ecb54cbe8181353
+0	33	1762514433547021443	CMakeFiles/image_processing.dir/image_processing.cpp.o	5ff98ba393616c43
+33	78	1762514433590987836	/Users/rooter/Downloads/pub-yolo-android/app/build/intermediates/cxx/RelWithDebInfo/405n592v/obj/x86_64/libimage_processing.so	6ecb54cbe8181353

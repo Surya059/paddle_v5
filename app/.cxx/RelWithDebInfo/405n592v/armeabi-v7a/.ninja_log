@@ -1,0 +1,7 @@
+# ninja log v5
+0	4	0	clean	b3d4d4783446f5c5
+41	80	1762514433317970143	/Users/rooter/Downloads/pub-yolo-android/app/build/intermediates/cxx/RelWithDebInfo/405n592v/obj/armeabi-v7a/libimage_processing.so	f71fae4f611c359f
+0	41	1762514433278552688	CMakeFiles/image_processing.dir/image_processing.cpp.o	56bfc99ed1249f08
+1	27	1765365294215348543	build.ninja	b1660f75e0cf9fbd
+0	38	1765365294215348543	build.ninja	b1660f75e0cf9fbd
+0	6	0	clean	b3d4d4783446f5c5

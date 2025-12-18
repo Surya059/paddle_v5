@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<navigation
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/screenRecordRealTimeFragment">
+
+    <fragment
+        android:id="@+id/permissions_fragment"
+        android:name="org.tensorflow.lite.examples.objectdetection.fragments.PermissionsFragment"
+        android:label="PermissionsFragment" >
+
+        <action
+            android:id="@+id/action_permissions_to_camera"
+            app:destination="@id/camera_fragment"
+            app:popUpTo="@id/permissions_fragment"
+            app:popUpToInclusive="true" />
+
+    </fragment>
+
+    <fragment
+        android:id="@+id/camera_fragment"
+        android:name="org.tensorflow.lite.examples.objectdetection.fragments.CameraFragment"
+        android:label="CameraFragment" >
+
+
+        <action
+            android:id="@+id/action_camera_to_permissions"
+            app:destination="@id/permissions_fragment"
+            app:popUpTo="@id/camera_fragment"
+            app:popUpToInclusive="true"/>
+
+    </fragment>
+    <fragment
+        android:id="@+id/imageFragment"
+        android:name="org.tensorflow.lite.examples.objectdetection.fragments.ImageFragment"
+        android:label="ImageFragment" />
+
+    <fragment
+        android:id="@+id/recordingFragment"
+        android:name="org.tensorflow.lite.examples.objectdetection.fragments.ScreenRecordFragment"
+        android:label="ScreenRecordFragment" />
+    <fragment
+        android:id="@+id/screenRecordRealTimeFragment"
+        android:name="org.tensorflow.lite.examples.objectdetection.fragments.ScreenRecordRealTimeFragment"
+        android:label="ScreenRecordRealTimeFragment" />
+</navigation>

@@ -1,0 +1,684 @@
+description: Ultralytics YOLO11n model trained on /content/data/data.yaml
+author: Ultralytics
+date: '2025-09-17T11:31:05.764344'
+version: 8.3.201
+license: AGPL-3.0 License (https://ultralytics.com/license)
+docs: https://docs.ultralytics.com
+stride: 32
+task: detect
+batch: 1
+imgsz:
+- 640
+- 640
+names:
+  0: Gun Kill Message
+  1: Teammate List
+  2: Player Outfit
+  3: Remaining Players Count
+  4: Finished Players Count
+  5: Parachute
+  6: Mini Map
+  7: Turn Left
+  8: Turn Right
+  9: Speed Up
+  10: Speed Down
+  11: In Vehicle
+  12: Date and Time
+  13: Selected Mode
+  14: Glider
+  15: Alive Teammates
+  16: Backpack
+  17: Dead Teammates
+  18: Disconnected Player
+  19: Recalls Available
+  20: Throwable Equipments/Item
+  21: Energy Drink
+  22: Health Kit
+  23: Med Kit
+  24: Bandages
+  25: Battery and Latency
+  26: Player Health Bar
+  27: Horn
+  28: Location Marker
+  29: Free Look Eye
+  30: Message/Quick Chat Option
+  31: Safe Zone Timer
+  32: MG3
+  33: M416
+  34: Vehicle Speed
+  35: Fire Button
+  36: Left Fire Button
+  37: Scope In/Out
+  38: UMP45
+  39: Jump
+  40: Reload
+  41: Settings
+  42: Joystick
+  43: DP-28
+  44: Outdoor View
+  45: Recalls Unavailable
+  46: Knockdown Message
+  47: Knockdown Player
+  48: Using Adrenaline
+  49: Crouch
+  50: Prone
+  51: Teammates Chat Message
+  52: Headshot Kill Message
+  53: Headshot Knockdown Message
+  54: Left and Right Peek
+  55: Enemy Footsteps
+  56: Nearby Items
+  57: Loot Crate Items
+  58: Legend
+  59: Marmoris X Suit
+  60: Game Missions
+  61: Scope View
+  62: M249
+  63: SCAR-L
+  64: AKM
+  65: HUD Screen
+  66: Loading Screen
+  67: Full Map
+  68: Safe Zone Area
+  69: Airplane
+  70: Titan
+  71: Using Health Kit
+  72: Using Energy Drink
+  73: Spectate Player
+  74: Players
+  75: Squad Ranking
+  76: Rank
+  77: Player Profile
+  78: Friends
+  79: Game Events
+  80: Game Modes
+  81: Highest RP Player
+  82: Dacia
+  83: FPP-TPP Switch Option
+  84: Location Marked
+  85: Follow/Unfollow Button
+  86: Shop Currency
+  87: Mirado
+  88: Fuel in Vehicle
+  89: Health Bar of Vehicle
+  90: Auto Accelerate
+  91: Seating Option
+  92: Coupe RB
+  93: Two-Seater Side Car
+  94: Total Number of Players in Lobby
+  95: Titan Health Bar
+  96: AUG
+  97: M762
+  98: Mercury Soldier Set
+  99: Recall Request
+  100: Groza
+  101: Type of Scope
+  102: UAZ
+  103: Companion
+  104: Sprint
+  105: Using Bandage
+  106: Revive
+  107: Buggy
+  108: In-Game Mic Settings
+  109: Painkiller
+  110: Dagger
+  111: Quick Scope Switch Button
+  112: Microphone
+  113: Speaker
+  114: Emote
+  115: Loot Crate Button
+  116: RP Respect Button
+  117: Report Button
+  118: Like Button
+  119: Ace Eliminator
+  120: Altitude
+  121: Diving Speed
+  122: Adrenaline Syringe
+  123: Vehicle Drive By
+  124: Fall Knocked Down
+  125: Grenade Cooktime
+  126: High Toss
+  127: Ranked Match
+  128: Unranked Match
+  129: Forest Elf Set
+  130: Fiore X Suit
+  131: Player Collection Level
+  132: Match Starting Countdown
+  133: RP Badge
+  134: Airplane Inside View
+  135: Airplane Inside Animation
+  136: Wingman Highest RP Player
+  137: Player Title
+  138: Selected Graphics
+  139: Spaceship Beacon Timer
+  140: Wingman
+  141: Highest RP Players in Airplane
+  142: Hot Drop
+  143: RP/BP Missions
+  144: Map Zoom In/Zoom Out
+  145: Arctic Conqueror Set
+  146: Cosmic Burger
+  147: Honey Badger
+  148: ACE32
+  149: Dagger Kill Message
+  150: Crosshair
+  151: Finished Message
+  152: Grenade Knockdown
+  153: Zone Knockdown Message
+  154: Smoke Grenade (Effects)
+  155: Spawn Island
+  156: Reviving Knocked Player
+  157: Molotov Cocktail (Effects)
+  158: Knocked Player Health Bar
+  159: ASM Abakan
+  160: Player Card
+  161: Anukhra X Suit
+  162: Player Rating
+  163: Tier Points Increase/Decrease
+  164: Player Recent Matches Results
+  165: S1897
+  166: Explosive Crossbow
+  167: Playzone Finish Message
+  168: Companion Spectating
+  169: Iridescence X Suit
+  170: Prime Membership
+  171: AG Currency
+  172: UC Currency
+  173: Bonus Pass
+  174: Royal Pass
+  175: Crate
+  176: Shop
+  177: Rank Protection
+  178: Transformer Special Ability
+  179: Transformer Knockdown
+  180: Transformer Health Bar
+  181: Optimus Prime
+  182: Megatron
+  183: Molotov Cocktail Knockdown
+  184: Molotov Cocktail Finish
+  185: P90
+  186: S12K
+  187: Fist
+  188: Underworld Guide Set
+  189: Riding Hoverboard
+  190: Player's Backpack Inventory
+  191: Firearm Attachments
+  192: Currently Equipped Gun Slot
+  193: Currently Equipped Pistol Slot
+  194: Dismantle Items
+  195: Melee Weapon Slot
+  196: Thompson
+  197: Iron Sight of Gun
+  198: Grenade Finish Message
+  199: Hit Marker
+  200: Player Drowned Knocked Down
+  201: UZI
+  202: Holographic Scope Sight
+  203: Player Statistics
+  204: 4x Scope Sight
+  205: Recalling using Recall tower
+  206: Space Gift
+  207: Tier Performance Graph
+  208: Match Result
+  209: DSR
+  210: 3x Scope Sight
+  211: Melee Weapon Knockdown
+  212: Transformer Kill Message
+  213: Red Dot Scope Sight
+  214: Transformer Vehicle Speed
+  215: Opening SOS DROP
+  216: Melee Weapon Kill Message
+  217: PP-19 Bizon
+  218: Cinematic Space View
+  219: Redzone Player Knockdown Message
+  220: Player Finished Animation
+  221: Self Rescue
+  222: MVP Showcase Emote
+  223: Monster Truck
+  224: Timewarp Portal
+  225: 2x Scope
+  226: 3x Scope
+  227: 4x Scope
+  228: 6x Scope
+  229: 8x Scope
+  230: Extended Quickdraw Mag (AR)
+  231: Compensator (AR)
+  232: Suppressor (AR)
+  233: Angled Foregrip
+  234: Vertical Foregrip
+  235: Barrel Extender (AR)
+  236: Laser Sight Attachment
+  237: Full-Auto Mod Attachment
+  238: Tactical Gunpowder Tool
+  239: Gun Shield Attachment
+  240: Extended Quickdraw Mag (SMG, Pistols)
+  241: Barrel Extender (Snipers)
+  242: Barrel Extender (SMG)
+  243: Suppressor (Snipers)
+  244: Extended Quickdraw Mag (Snipers)
+  245: Extended Drum Mag (AR)
+  246: Economic Grip (AR)
+  247: Fallen Spirit Set
+  248: FOOL'S BLESSING SET
+  249: Galadria X-suit
+  250: Selected Mode in Recent Matches
+  251: Player's Ranking in a Match
+  252: Player's Total Finishes in a Match
+  253: Player's Overall Match Score
+  254: In-Match Tags Achieved by Player
+  255: Visit Player's Home
+  256: Player's Showcase Vehicle (Dacia)
+  257: Player's Current Tier (Ranked)
+  258: Player's Carrier Highest Tier (Ranked)
+  259: Player's Career Cycle Badges
+  260: Player's Current Tier (Ultimate Royale)
+  261: Player's Carrier Highest Tier (Ultimate Royale)
+  262: Player's Carrier Highest Tier (Casual Season)
+  263: Player's Current Season Rating
+  264: Player's Current Season Rank
+  265: Total Years Played
+  266: Total Matches Played
+  267: Player's Total Achievement Points
+  268: Player's Current Merit
+  269: Player UID
+  270: Player's Avatar Decoration & Profile Avatar
+  271: Player Level
+  272: Player Name
+  273: Player's Current RP Level
+  274: Player's Gender
+  275: Player's Current Clan Name
+  276: Photo Frame Option
+  277: Player's Basic Details
+  278: Player's Rating (Current Ranked Season)
+  279: Player's Total Rating (Current Ranked Season)
+  280: Player's Match Statistics (Hexagonal Representation)
+  281: Total Matches Played (Current Ranked Season)
+  282: Total Wins (Current Ranked Season)
+  283: Total Top 10's (Current Ranked Season)
+  284: Player's Total Finishes (Current Ranked Season)
+  285: Player's F/D Ratio (Current Ranked Season)
+  286: Player's Win Ratio (Current Ranked Season)
+  287: Player's Headshot Ratio (Current Ranked Season)
+  288: Total Damage Dealt (Current Ranked Season)
+  289: Total Assists (Current Ranked Season)
+  290: Player's Top 10 Ratio (Current Ranked Season)
+  291: Total No. of Headshots (Current Ranked Season)
+  292: Player's Most Finishes In a Match (Current Ranked Season)
+  293: Player's Avg. Assists (Current Ranked Season)
+  294: Player's Aim Accuracy (Current Ranked Season)
+  295: Player's Avg. Damage Per Match (Current Ranked Season)
+  296: Player's Highest Damage Dealt in a Match (Current Ranked Season)
+  297: Longest Distance Travelled
+  298: Share Option Player's Statistics (Current Ranked Season)
+  299: Mode Selection (Ranked/Unranked/Ultimate Royale/Career)
+  300: Season Selection
+  301: TPP/FPP Mode Selection
+  302: Player's Team Ranking (Recent Matches)
+  303: Not Owned Player's Titles
+  304: Player's Title Display
+  305: Airplane View
+  306: View Player Profile
+  307: Find Teammates Section
+  308: Download Resources Option
+  309: Showcase Player Profile Section
+  310: Different Game Modes/Maps Selection
+  311: Theme Mode Game Items
+  312: Start Matchmaking button
+  313: Visit Hub Option
+  314: Player's Currently Equipped Outfit
+  315: Player's Currently Equipped Gun (M416)
+  316: Player's Display Vehicle (UAZ)
+  317: Player's Display Vehicle (Dacia)
+  318: Game Version Info
+  319: Returning Player Rewards
+  320: Discounted Item Deals
+  321: Assistant Ray
+  322: Missions Widget
+  323: Team Up Chat Section
+  324: Lobby Effects
+  325: Player's Current Season Info
+  326: Player's Workshop (Upgradable Items, Companions & Characters)
+  327: Player's Inventory (All Player's Accessories Collection)
+  328: Hidden Menu
+  329: Player Lobby
+  330: Collection Level Tutorial
+  331: Player Collector Tag
+  332: Player's Collection Level Progress Bar
+  333: Currently Owned X-Suits
+  334: Currently Owned Gilt Sets
+  335: Currently Owned Upgradeable Firearms
+  336: Currently Owned Supercars
+  337: Career Collection Rewards
+  338: Collection Points Source Details
+  339: Collection Points System Details
+  340: Collection Points Player's Privacy Settings
+  341: Collection Level Menu
+  342: Team-Up Reservation Notification
+  343: Team Join Invitation
+  344: Player's Showcase Vehicle (UAZ)
+  345: Collection Milestone Outfits Rewards
+  346: Player's Collection Milestones
+  347: Gold Collection Milestone - Galactic Raid Rewards
+  348: Silver Collection Milestone - Orbitarium Rewards
+  349: Gold Collection Milestone - Eternal Helix Rewards
+  350: Silver Collection Milestone - Brilliant Frontier Rewards
+  351: Player's Showcase Vehicle (Coupe RB Koenigsegg)
+  352: Collection Milestone Firearms Rewards
+  353: Collection Milestone Vehicles Reward
+  354: Collection Milestone ranking Rewards
+  355: Basic Control Settings
+  356: Advanced Control Settings
+  357: Display Left-Side Fire Button Settings
+  358: Bolt Action Rifle and Crossbow Firing Mode Settings
+  359: Shotgun Firing Mode Settings
+  360: Return to Lobby
+  361: Player Support
+  362: Upload to Cloud Option
+  363: Visit Cheer Park
+  364: Visit Training Ground
+  365: Custom Rooms
+  366: Match Making Language Settings
+  367: Different Modes (Ranked)
+  368: Different Modes (Unranked)
+  369: Match Making Setting
+  370: Game Categories
+  371: Erangel (Transformers Mode)
+  372: Livik (Transformers Mode)
+  373: Sanhok (Transformers Mode)
+  374: Random Map Selection
+  375: Rondo
+  376: Nusa
+  377: Vikendi
+  378: Player's Currently Equipped Outfit (Marmoris X Suit)
+  379: Other Player's Equipped Outfit (Player Outfit)
+  380: Other Player's Equipped Outfit (Rustborn Strider Set)
+  381: Player's Currently Equipped Outfit (Forest Elf Set)
+  382: Team Leader Tag
+  383: Other Player's Current Tier Ranking
+  384: Other Player's Name
+  385: Other Player's Title
+  386: Other Player's Gender
+  387: Team-Up Ready
+  388: Other Player's Clan
+  389: Player's Total Likes
+  390: Player Behaviour Rating
+  391: Player's Connection
+  392: Player's Posted Moments
+  393: Player's Lobby Music Selection
+  394: Player's Showcase Vehicle (Pagani)
+  395: Player's Showcase Vehicle (Robust Wild)
+  396: Player's Showcase Vehicle (Bentley)
+  397: Player's Showcase Achievement Titles
+  398: Player's Showcase Gunskin (Glacier M416)
+  399: Player's Showcase Gunskin (Folly's Clasp SCAR-L)
+  400: Player's Showcase Gunskin (Skeletal Craver M762)
+  401: Player's Showcase Statistics and Tier Ranking
+  402: Profile Visitors
+  403: Change Closet
+  404: Player's Recent Interactions
+  405: Player's Popularity
+  406: Player's Match Statistics (Graphical Representation)
+  407: Player's Showcase Frame
+  408: Player's Highest Tier Reached in Career
+  409: Total Matches Played in Career
+  410: Total Wins in Career
+  411: Total Top 10's in Career
+  412: Player's Total Finishes in Career
+  413: Player's F/D Ratio in Career
+  414: Player's Win Ratio in Career
+  415: Player's Headshot Ratio in Career
+  416: Total Damage Dealt in Career
+  417: Total Assists in Career
+  418: Player's Top 10 Ratio in Career
+  419: Total No. of Headshots in Career
+  420: Player's Most Finishes In a Match in Career
+  421: Player's Avg. Assists in Career
+  422: Player's Aim Accuracy in Career
+  423: Player's Avg. Damage Per Match in Career
+  424: Player's Highest Damage Dealt in a Match in Career
+  425: Longest Distance Travelled by Player in a Match in Career
+  426: Share Option Player's Statistics in Career
+  427: Player in Hub
+  428: Hub Player List & Activities
+  429: Player's Currently Equipped Outfit (Iridescence X Suit)
+  430: Player's Currently Equipped Outfit (Galadria X-suit)
+  431: Other Player's Equipped Outfit (FOOL'S BLESSING SET)
+  432: Checking for Updates Screen
+  433: Friend's Chat Section
+  434: Chat Background Changer Button
+  435: Chat Emoji Button
+  436: Chat Voice Record Message Button
+  437: Player's Currently Equipped Outfit (Arctic Conqueror Set)
+  438: Outfit Collection Display
+  439: Silver Collection Milestone - Flow of Time
+  440: Silver Collection Milestone - Wolf Pup's Dream
+  441: Silver Collection Milestone - Misty Pumpkin
+  442: HUB Tutorial
+  443: Current Version Gameplay Features
+  444: Themed & Regular Items Event Shop
+  445: Themed Item (Starry Exhaust)
+  446: Themed Item (Bonk Bonk Hammer)
+  447: Themed Item (Just A Fish)
+  448: Themed Item (Pirate Scimitar)
+  449: Regular Item (Astral Alliance Avatar)
+  450: Regular Item (Victor's Banner Pop-Up Finish)
+  451: Regular Item (Astral Alliance Avatar Frame)
+  452: Theme Token
+  453: Mission Card
+  454: Player Daily Missions
+  455: Weekly Activity Progressbar & Rewards
+  456: View RP Missions
+  457: View Home Missions
+  458: View Bring Back Friends Event
+  459: View WOW Daily Missions
+  460: HUB Joining Transition
+  461: BP Token
+  462: RP Points
+  463: Weekly Activity Token
+  464: EXP Token
+  465: Player's Showcase Vehicle (Armoured Hunter Mirado)
+  466: Player's Display Vehicle (Armoured Hunter Mirado}
+  467: Player's Showcase Gunskin (Roaring Immolation M416)
+  468: Player's Currently Equipped Outfit (Anukhra X Suit)
+  469: Lunahowl Set
+  470: Other Player's Equipped Outfit (Lunahowl Set)
+  471: Game Guide Book
+  472: Follow/Invite Settings
+  473: Ban Pan Security System 3.0
+  474: Find Other Players
+  475: Player's Current Week's Lucky Teammates
+  476: Friend Request Notification
+  477: Recent Teammates List
+  478: Clan Members List
+  479: Player's Location Teammates List (Online)
+  480: Player's Status
+  481: Add Friend
+  482: Invite to Team (X)
+  483: Invite to Team (Fb)
+  484: Other Player's Avatar Decoration & Profile Avatar
+  485: HUB Joining Animation
+  486: Mission Rewards
+  487: Event shop Items
+  488: Collection Outfits Logo
+  489: Player's Total Collection Outfit Points\
+  490: Player's Total Number of Owned Outfits
+  491: All Collection Types
+  492: All Collection Themes
+  493: All Collection Items (Universe)
+  494: Collection Points at Each Reward (To be Acquired)
+  495: Collection Level Rewards (Universe)
+  496: Player's Collection Treasury (Outfits)
+  497: Total Finishes of Each Player in Team
+  498: Total Assists of Each Player in Team
+  499: Total Damage Dealt by Each Player in Team
+  500: Total Survival Time of Each Player in Team
+  501: Total Revive Initiated by Each Player in Team
+  502: Total Recalls Initiated by Each Player in Team
+  503: Player Rating of Each Player in Team
+  504: Main Weapon of Each Player in Team
+  505: Match Detailed Statistics
+  506: Player's Collection Milestones display option
+  507: Player's Collection Stickers
+  508: Player's Collection Exhibition Hall LIKES
+  509: Collection Background and Frame Settings Option
+  510: Share Player's Collection Exhibition Hall with Friends
+  511: Player's Collection Exhibition Hall
+  512: Player's Avg. Heals (Current Ranked Season)
+  513: Player's Avg. Survival Time (Current Ranked Season)
+  514: Player's Avg. Distance Travelled (Current Ranked Season)
+  515: Total Rescues (Current Ranked Season)
+  516: Player's Longest Survival in a Match (Current Ranked Season)
+  517: Player's Currently Equipped Gun (UMP)
+  518: Player's Showcase Vehicle (Wingman)
+  519: Player's Currently Equipped Outfit (Fallen Spirit Set)
+  520: Server Error Notice
+  521: Total Team Members
+  522: Vehicle Showcase
+  523: Match Making Countdown
+  524: Exit Team Option
+  525: Player's Showcase Gunskin (Starsea Admiral AKM)
+  526: Player's Showcase Vehicle (SSC Tuatara Rose Phantom)
+  527: Player's Showcase Vehicle (McLaren Formula 1 Team Race Car)
+  528: Player's Showcase Vehicle (Dodge Hornet)
+  529: Player's Currently Equipped Gun (Starsea Admiral AKM)
+  530: Hub Join Recommendation
+  531: Player's Showcase Gunskin (Evangelion 4th Angel Aug)
+  532: Shooting Distance of Player (Bar Graph Representation)
+  533: Damage Distribution in Player Body
+  534: Player's Survival Rating
+  535: Player's Support Rating
+  536: Player's Supplies Rating
+  537: Number of Advanced Supplies Occupied
+  538: Player's Detailed Statistics (After Match)
+  539: Player Battle Rating
+  540: Damage Dealt (Weapon Data)
+  541: Total Finished (Weapon Data)
+  542: Total Knock Outs (Weapon Data)
+  543: Accuracy (Weapon Data)
+  544: Headshot Rate (Weapon Data)
+  545: Number of Shots (Weapon Data)
+  546: Travel Distance
+  547: Survived Time
+  548: Health Restored
+  549: Rescues
+  550: Assists
+  551: Total Supplies Occupied
+  552: Vehicle Drive-By Knockdown
+  553: Fist Kill Message
+  554: Cosmic Hoverboard
+  555: Motorcycle
+  556: Uphill
+  557: Downhill
+  558: Maps Selection (Ranked)
+  559: Veteran Recommended Resource Pack Download
+  560: Download Preference Settings
+  561: System and Events Resource Pack Download
+  562: Outfits Resource Pack Download
+  563: World of Wonder - Resource Pack Download
+  564: Player's Character
+  565: Maps Selection (Ultimate Royale)
+  566: Modes Selection (WOW)
+  567: Player's Match Statistics (Ranked)
+  568: Player's Match Statistics (Ultimate Royale)
+  569: Player's Match Statistics (Career)
+  570: Player's Avatars Display
+  571: Player's Avatar Frames Display
+  572: Player's Name Tag Display
+  573: Player's Info Card Display
+  574: Player's Social Player Card Display
+  575: Player's Chat Bubble Display
+  576: Player's Share Home Doorplate Display
+  577: Player's Collection Nickname Display
+  578: Player's Chat Room Background Display
+  579: Player's Partner Space Display
+  580: Player's Connections Display
+  581: Player's Collection Treasury (Vehicles)
+  582: Player's Collection Treasury (Firearms)
+  583: Player's Collection Treasury (Companion)
+  584: Player's Collection Treasury (Theme)
+  585: Player's Achievement Titles Display
+  586: Player's All Achievements Available
+  587: Gilt Spin Redeem Rewards Section
+  588: Gilt Spin Gempiece Exchange Section
+  589: Gilt Spin Returning Item Exchange Section
+  590: Honor Spin Gempiece Exchange Section
+  591: Honor Spin Collection Rewards Section
+  592: Other Player's Character
+  593: Character Customization Section
+  594: Featured Items (Shop)
+  595: Player's Crates Spin Section
+  596: Lovesick Girls Rose Outfit
+  597: Season Collection Rewards
+  598: Custom Room Chat Section
+  599: Ongoing Custom Rooms
+  600: Player's Match Result Statistics
+  601: TDM Loading Screen
+  602: TDM Match
+  603: Report Player Section
+  604: TDM Match Result
+  605: Player's Graphic Setting
+  606: Player's Customize Buttons Setting
+  607: Player's Sensitivity Setting
+  608: Player's Pick Up Setting
+  609: Player's Crosshair & Effects Setting
+  610: Player's Audio & Haptics Setting
+  611: Player's Privacy & Social Setting
+  612: Player's Other Setting
+  613: Player's Collection Milestone Outfits Display
+  614: Player's Collection Milestone Ranking Display
+  615: P18C
+  616: M24
+  617: Partner Token Reward
+  618: NS2000
+  619: SKS
+  620: FAMAS
+  621: DBS
+  622: QBZ
+  623: M16A4
+  624: SLR
+  625: Machete
+  626: Mk12
+  627: Pan
+  628: Mini14
+  629: AWM
+  630: Boat
+  631: Frag Grenade
+  632: Player's Voice Pack setting
+  633: Player's Inventory Coupons
+  634: Player's Popularity in Inventory
+  635: Clan Objective
+  636: Clan Information
+  637: Clan Shop
+  638: Clan Ranking
+  639: Player's Win Ranking
+  640: Player's Total Ranking (Classic TPP)
+  641: Custom Attachments Settings
+  642: UC Purchase Section
+  643: Prize Path Mission
+  644: Prize Path
+  645: Royal Pass Mission
+  646: Snow bike
+  647: Scooter
+  648: Mk47
+  649: Mk14
+  650: QBU
+  651: JS9
+  652: M1014
+  653: S686
+  654: P1911
+  655: R1895
+  656: R45
+  657: Sawed-off
+  658: Snowmobile
+  659: P92
+  660: Vector
+  661: MP5K
+  662: Minibus
+  663: Kar98k
+args:
+  batch: 1
+  fraction: 1.0
+  half: false
+  int8: false
+  nms: false
+channels: 3
