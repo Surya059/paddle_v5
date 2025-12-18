@@ -242,7 +242,8 @@ std::vector<std::vector<std::vector<int>>>
 boxes_from_bitmap(const cv::Mat &pred, const cv::Mat &bitmap) {
   const int min_size = 3;
   const int max_candidates = 1000;
-  const float box_thresh = 0.5;
+  // Match PP-OCRv5 config: det_db_box_thresh = 0.1
+  const float box_thresh = 0.1f;
 
   int width = bitmap.cols;
   int height = bitmap.rows;
@@ -334,7 +335,8 @@ filter_tag_det_res(const std::vector<std::vector<std::vector<int>>> &o_boxes,
                           pow(boxes[n][0][1] - boxes[n][1][1], 2)));
     rect_height = int(sqrt(pow(boxes[n][0][0] - boxes[n][3][0], 2) +
                            pow(boxes[n][0][1] - boxes[n][3][1], 2)));
-    if (rect_width <= 10 || rect_height <= 10)
+    // Match PP-OCRv5 FilterTagDetRes: filter out very small boxes (<= 4)
+    if (rect_width <= 4 || rect_height <= 4)
       continue;
     root_points.push_back(boxes[n]);
   }
