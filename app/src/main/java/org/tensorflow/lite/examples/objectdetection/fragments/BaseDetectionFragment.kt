@@ -451,8 +451,8 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 		}
 		paddleOCRHelper = PaddleOCRHelper(requireContext())
 		System.loadLibrary("opencv_java4") // Load OpenCV
-		val modelPath = "models/ch_PP-OCRv2"
-		val labelPath = "labels/ppocr_keys_v1.txt"
+		val modelPath = "models/PP-OCRv5_mobile"
+		val labelPath = "labels/ppocr_keys_ocrv5.txt"
 
 		paddleOCRHelper?.init(modelPath, labelPath)
 
