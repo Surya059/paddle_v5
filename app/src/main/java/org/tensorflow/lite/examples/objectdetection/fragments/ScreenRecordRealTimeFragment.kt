@@ -287,7 +287,12 @@ class ScreenRecordRealTimeFragment : BaseDetectionFragment(), ScreenDataProvider
 	}
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-		return super.onViewCreated(view, savedInstanceState)
+		super.onViewCreated(view, savedInstanceState)
+		// For screen-record benchmarking, disable visualization to avoid
+		// extra drawing/cropping cost, but keep ZIP export so frames and
+		// detections are packaged as output.
+		enableVisualization = false
+		enableZipExport = true
 	}
 
 	private fun requestScreenCapturePermission() {

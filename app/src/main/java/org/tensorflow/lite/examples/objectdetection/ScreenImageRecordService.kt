@@ -224,7 +224,7 @@ class ScreenImageRecordService : Service() {
 
     }, imageHandler)
 
-    // Start coroutine that processes images every 200ms
+    // Start coroutine that processes images roughly once per second
     serviceScope.launch {
         while (isActive) {
             val imageToProcess = latestImageRef.getAndSet(null)
@@ -285,7 +285,8 @@ class ScreenImageRecordService : Service() {
                 }
             }
 
-            delay(500) // Wait exactly 200ms before next capture
+            // Wait ~1 second before grabbing the next frame
+            delay(1000)
         }
     }
 }
@@ -316,6 +317,17 @@ class ScreenImageRecordService : Service() {
     private fun startRecording(resultCode: Int, data: Intent) {
         val metrics = resources.displayMetrics
         val density = metrics.densityDpi
+
+        // Clear any previous frames so each recording run processes only
+        // the frames captured in this session.
+        try {
+            val dir = File(applicationContext.cacheDir, "ImageFrames")
+            if (dir.exists()) {
+                dir.deleteRecursively()
+            }
+            dir.mkdirs()
+        } catch (_: Exception) {
+        }
 
 //        Log.d("ScreenRecordService", "Width: $width, Height: $height, Density: $density")
 

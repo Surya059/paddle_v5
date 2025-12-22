@@ -107,6 +107,18 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 	// in onResults(). Screen recording can turn this off when only benchmarking.
 	var enableVisualization: Boolean = true
 
+	// Controls whether we create ZIP exports of results (images + JSON).
+	var enableZipExport: Boolean = true
+
+	// Per-session aggregate stats (used e.g. for Screen Recording).
+	var sessionDetTotalMs: Long = 0
+	var sessionOcrTotalMs: Long = 0
+	var sessionTotalFrameMs: Long = 0
+	var sessionFrameCount: Long = 0
+	var sessionYoloDetCount: Long = 0
+	var sessionOcrDetCount: Long = 0
+	var sessionOcrRecCount: Long = 0
+
 	var ctaText by mutableStateOf("Start Recording")
 
 
@@ -407,13 +419,6 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 		}
 
 
-		// Add processed images directory
-		val processedImagesDir = File(requireContext().cacheDir, "ImageFramesResult")
-		if (processedImagesDir.exists()) {
-			itemsToZip.add(processedImagesDir)
-		}
-
-
 		// Validate items before creating zip
 		val errors = zipHelper.validateItems(itemsToZip)
 		if (errors.isNotEmpty()) {
@@ -499,11 +504,13 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 			}.awaitAll() // Wait for all parallel tasks to complete
 		}
 
-		// Create JSON after all processing is complete
-		withContext(Dispatchers.Main) {
-			currentProcessing = "Zipping everything"
+		// Create ZIP after all processing is complete (if enabled)
+		if (enableZipExport) {
+			withContext(Dispatchers.Main) {
+				currentProcessing = "Zipping everything"
+			}
+			createZipWithResults()
 		}
-		createZipWithResults()
 		isProcessing = false
 //		cancel()
 	}
@@ -513,6 +520,19 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 		withContext(Dispatchers.Main) {
 			currentProcessing = "Spawning Data"
 		}
+
+		// Reset per-session stats for this run
+		sessionDetTotalMs = 0
+		sessionOcrTotalMs = 0
+		sessionTotalFrameMs = 0
+		sessionFrameCount = 0
+		sessionYoloDetCount = 0
+		sessionOcrDetCount = 0
+		sessionOcrRecCount = 0
+
+		// Wall-clock start time for pipeline FPS
+		val pipelineStartMs = SystemClock.uptimeMillis()
+
 		paddleOCRHelper = PaddleOCRHelper(requireContext())
 		System.loadLibrary("opencv_java4") // Load OpenCV
 		val modelPath = "models/PP-OCRv5_mobile"
@@ -534,23 +554,22 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 				currentProcessing = "Spawning Data ${index + 1} of $totalSize"
 				var bitmap: Bitmap? = null
 				try {
-					// Load with proper options to avoid OOM
+					// First decode bounds to compute an appropriate sample size
 					val options = BitmapFactory.Options().apply {
 						inJustDecodeBounds = true
 					}
+					BitmapFactory.decodeFile(file.absolutePath, options)
 					options.inSampleSize = calculateInSampleSize(options, 640, 640)
 
-					// Calculate sample size to reduce memory usage
+					// Decode actual bitmap with downsampling to reduce memory and decode cost
 					options.inJustDecodeBounds = false
-					options.inMutable = true // Make it mutable for Canvas
+					options.inMutable = true
 
 					bitmap = BitmapFactory.decodeFile(file.absolutePath, options)
 
+					// Run detection directly on the decoded bitmap (no extra copy needed)
 					bitmap?.let {
-						val bitmapCopy = it.copy(it.config!!, true)
-						detectObject(bitmap = bitmapCopy, fileName = file.nameWithoutExtension)
-
-
+						detectObject(bitmap = it, fileName = file.nameWithoutExtension)
 					}
 
 				} catch (e: OutOfMemoryError) {
@@ -562,12 +581,60 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 			}
 		}
 
-		// Create JSON after all processing is complete
+		// Compute and show session summary before zipping
+		val framesProcessed = sessionFrameCount
+		val elapsedMs = SystemClock.uptimeMillis() - pipelineStartMs
+		val pipelineFps =
+			if (elapsedMs > 0 && framesProcessed > 0)
+				framesProcessed * 1000f / elapsedMs.toFloat()
+			else 0f
+
+		// Approximate video duration from first/last frame timestamps (file names)
+		var videoDurationMs: Long? = null
+		if (imagesDir.exists()) {
+			val filesForDuration = imagesDir.listFiles()?.sortedBy { it.name } ?: emptyList()
+			if (filesForDuration.size >= 2) {
+				val startTs = filesForDuration.first().nameWithoutExtension.toLongOrNull()
+				val endTs = filesForDuration.last().nameWithoutExtension.toLongOrNull()
+				if (startTs != null && endTs != null && endTs > startTs) {
+					videoDurationMs = endTs - startTs
+				}
+			}
+		}
+
+		val videoMinutesText = videoDurationMs?.let {
+			String.format("%.2f min", it.toDouble() / 60000.0)
+		} ?: "unknown"
 
 		withContext(Dispatchers.Main) {
-			currentProcessing = "Zipping everything"
+			currentProcessing = buildString {
+				appendLine("Screen recording summary:")
+				appendLine("- Frames processed: $framesProcessed")
+				appendLine(
+					"- Total processing time (all frames): ${elapsedMs} ms"
+				)
+				appendLine(
+					"- Approx video length: $videoMinutesText${
+						videoDurationMs?.let { " (${formatDurationMs(it)})" } ?: ""
+					}"
+				)
+				appendLine(
+					"- Pipeline FPS (frames / wall-clock): ${
+						String.format("%.2f", pipelineFps)
+					} fps"
+				)
+				appendLine("- Total detections (YOLO): $sessionYoloDetCount")
+				appendLine("- Total OCR recognitions: $sessionOcrRecCount")
+			}.trimEnd()
 		}
-		createZipWithResults()
+
+		// Create ZIP after all processing is complete (if enabled)
+		if (enableZipExport) {
+			withContext(Dispatchers.Main) {
+				currentProcessing += "\n\nPreparing ZIP..."
+			}
+			createZipWithResults()
+		}
 		currentProcessing
 		isProcessing = false
 //        imagesDir.deleteRecursively()
@@ -629,10 +696,12 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 			bitmap?.recycle()
 		}
 
-		withContext(Dispatchers.Main) {
-			currentProcessing = "Zipping everything"
+		if (enableZipExport) {
+			withContext(Dispatchers.Main) {
+				currentProcessing = "Zipping everything"
+			}
+			createZipWithResults()
 		}
-		createZipWithResults()
 		isProcessing = false
 
 	}
@@ -686,7 +755,8 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 
 				if (frameBitmap != null) {
 					val mutable = frameBitmap.copy(Bitmap.Config.ARGB_8888, true)
-					val file = File(imagesDir, "video_frame_$frameIndex.jpg")
+					// Save using the timestamp (ms) within the video as filename
+					val file = File(imagesDir, "${currentTimeMs}.jpg")
 					FileOutputStream(file).use { out ->
 						mutable.compress(Bitmap.CompressFormat.JPEG, 50, out)
 					}
@@ -1630,7 +1700,6 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 	) {
 		val baseBitmap = bitmap.copy(bitmap.config ?: Bitmap.Config.ARGB_8888, true)
 		Log.d("detectionbgmi", results.joinToString { it.toString() + "\n" })
-		val completeResults = if (results.isNotEmpty()) results + (objectDetections) else results
 
 		// Lazy-load OCR class config from assets
 		if (ocrClassConfig == null) {
@@ -1640,6 +1709,9 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 		// Run OCR per YOLO/object detection region:
 		// we skip Paddle's detector and treat each box as a text patch.
 		val ocrDetections = mutableListOf<OcrResultModel>()
+		// Per-detection OCR aggregation to populate ObjectDetection.ocrText / ocrBlocks
+		val detectionOcrTexts = MutableList(results.size) { "" }
+		val detectionOcrBlocks = MutableList(results.size) { emptyList<OcrBlock>() }
 		var ocrTotalTime = 0L
 		var ocrDetTime = 0L
 		var ocrRotateTime = 0L
@@ -1651,7 +1723,7 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 			val scaleX = baseBitmap.width.toFloat() / 640f
 			val scaleY = baseBitmap.height.toFloat() / 640f
 
-			for (det in results) {
+			for ((index, det) in results.withIndex()) {
 				// Optionally filter which classes go to OCR
 				val label = det.category.label
 				if (ocrClassConfig?.shouldRun(label) == false) {
@@ -1711,6 +1783,37 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 					}
 
 					ocrDetections.addAll(perBoxDetections)
+
+					// Aggregate text and blocks per detection so that detections[]
+					// in the JSON carry OCR recognition outputs as well.
+					if (perBoxDetections.isNotEmpty()) {
+						val blocks = mutableListOf<OcrBlock>()
+						val texts = mutableListOf<String>()
+						perBoxDetections.forEach { r ->
+							if (r.label.isNotBlank()) {
+								texts.add(r.label)
+								// Build a bounding rect for this OCR result
+								var minX = Float.MAX_VALUE
+								var minY = Float.MAX_VALUE
+								var maxX = Float.MIN_VALUE
+								var maxY = Float.MIN_VALUE
+								r.points.forEach { p ->
+									if (p.x < minX) minX = p.x.toFloat()
+									if (p.y < minY) minY = p.y.toFloat()
+									if (p.x > maxX) maxX = p.x.toFloat()
+									if (p.y > maxY) maxY = p.y.toFloat()
+								}
+								blocks.add(OcrBlock(r.label, RectF(minX, minY, maxX, maxY)))
+							}
+						}
+
+						val combinedText = texts.joinToString("\n").trim()
+						if (combinedText.isNotEmpty()) {
+							detectionOcrTexts[index] = combinedText
+							detectionOcrBlocks[index] = blocks
+						}
+					}
+
 					crop.recycle()
 				} catch (e: Exception) {
 					Log.e("ObjectDetection", "Error running OCR on detection crop", e)
@@ -1718,11 +1821,26 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 			}
 		}
 
+		// Build enriched detections with OCR text/blocks attached where available.
+		val enrichedResults = results.mapIndexed { idx, det ->
+			val txt = detectionOcrTexts.getOrNull(idx).orEmpty()
+			val blocks = detectionOcrBlocks.getOrNull(idx) ?: emptyList()
+			if (txt.isNotEmpty() || blocks.isNotEmpty()) {
+				det.copy(
+					ocrText = txt,
+					ocrBlocks = blocks
+				)
+			} else {
+				det
+			}
+		}
+
+		val completeResults =
+			if (enrichedResults.isNotEmpty()) enrichedResults + (objectDetections) else enrichedResults
+
 		val totalTime = inferenceTime + ocrTotalTime
 
 		// In video benchmark mode, always collect timing statistics for this frame.
-		// We still allow visualization/cropping to run so that benchmarks and
-		// visual outputs are both available.
 		if (videoBenchmarkMode) {
 			videoDetTotalMs += inferenceTime
 			videoOcrTotalMs += ocrTotalTime
@@ -1739,6 +1857,46 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 			// In FULL mode, classifier and recognizer see the same regions
 			videoOcrClsCount += ocrRegionCount
 			videoOcrRecCount += ocrRegionCount
+		}
+
+		// Update per-session aggregates (used e.g. for Screen Recording stats).
+		sessionDetTotalMs += inferenceTime
+		sessionOcrTotalMs += ocrTotalTime
+		sessionTotalFrameMs += totalTime
+		sessionFrameCount += 1
+		sessionYoloDetCount += results.size.toLong()
+		val ocrRegionCountSession = ocrDetections.size.toLong()
+		sessionOcrDetCount += ocrRegionCountSession
+		sessionOcrRecCount += ocrRegionCountSession
+
+		// If visualization is disabled (e.g., for pure benchmarking),
+		// still record per-frame results into listOfDetections for JSON,
+		// but skip all drawing, cropping, and extra file I/O.
+		if (!enableVisualization) {
+			activity?.runOnUiThread {
+				listOfDetections.add(
+					DetectionResultImagePath(
+						timeStamp = fileName,
+						imagePath = "",
+						ocrImagePath = "",
+						detections = completeResults,
+						ocrDetections = ocrDetections,
+						width = imageWidth,
+						height = imageHeight,
+						inferenceTime = inferenceTime,
+						ocrTime = ocrTotalTime,
+						totalTime = totalTime,
+						ocrDetTime = ocrDetTime,
+						ocrRotateTime = ocrRotateTime,
+						ocrClsTime = ocrClsTime,
+						ocrRecTime = ocrRecTime,
+						detectionCropPaths = emptyList(),
+						ocrCropPaths = emptyList()
+					)
+				)
+			}
+			baseBitmap.recycle()
+			return
 		}
 
 		activity?.runOnUiThread {
