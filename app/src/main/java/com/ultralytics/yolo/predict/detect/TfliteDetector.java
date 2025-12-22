@@ -82,6 +82,10 @@ public class TfliteDetector extends Detector {
     private ByteBuffer pixelBuffer;
     private ImageProcessing ip;
 
+    // Original (pre-letterbox) image dimensions for correct box mapping
+    private int originalImageWidth = -1;
+    private int originalImageHeight = -1;
+
     public TfliteDetector(Context context) {
         super(context);
         pendingBitmapFrame = Bitmap.createBitmap(INPUT_SIZE, INPUT_SIZE, Bitmap.Config.ARGB_8888);
@@ -116,6 +120,11 @@ public class TfliteDetector extends Detector {
     }
 
     public Bitmap preprocess(Bitmap bitmap) {
+        // Remember original image dimensions so we can undo letterbox later
+        if (bitmap != null) {
+            originalImageWidth = bitmap.getWidth();
+            originalImageHeight = bitmap.getHeight();
+        }
 //        Bitmap resizedBitmap = Bitmap.createScaledBitmap(bitmap, INPUT_SIZE, INPUT_SIZE, false);
 //        return resizedBitmap;
         return letterbox(bitmap, INPUT_SIZE);
@@ -305,6 +314,12 @@ public class TfliteDetector extends Detector {
 
                 Log.d("yolodata", confidenceThreshold + "," + iouThreshold + ","  + numItemsThreshold + "," + numClasses + "," + labels.size() + "," + outputShape2 + "," + outputShape3 + "," + output.length + "," + output[0].length);
 
+                // Use the real model input size and original image size
+                // (fall back to INPUT_SIZE if preprocess was not called for some reason)
+                int inputSize = com.ultralytics.yolo.predict.Predictor.INPUT_SIZE;
+                int origW = originalImageWidth > 0 ? originalImageWidth : inputSize;
+                int origH = originalImageHeight > 0 ? originalImageHeight : inputSize;
+
                 ArrayList<DetectedObject> ret = PostProcessUtils.postprocess(
                         output,
                         outputShape3,
@@ -313,7 +328,10 @@ public class TfliteDetector extends Detector {
                         (float) iouThreshold,
                         numItemsThreshold,
                         numClasses,
-                        labels
+                        labels,
+                        inputSize,
+                        origW,
+                        origH
                 );
 
                 stats.postProcessTime = (System.nanoTime() - startTime) * Nanos2Millis;

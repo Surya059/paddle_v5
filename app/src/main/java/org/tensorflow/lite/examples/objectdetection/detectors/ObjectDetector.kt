@@ -49,11 +49,20 @@ class DetectionResult(
 data class DetectionResultImagePath(
 	val timeStamp: String,
 	val imagePath: String,
+	val ocrImagePath: String = "",
 	val detections: List<ObjectDetection>,
 	val ocrDetections: List<OcrResultModel>,
 	val width: Int = 0,
 	val height: Int = 0,
 	val inferenceTime: Long = 0,
+	val ocrTime: Long = 0,
+	val totalTime: Long = 0,
+	val ocrDetTime: Long = 0,
+	val ocrRotateTime: Long = 0,
+	val ocrClsTime: Long = 0,
+	val ocrRecTime: Long = 0,
+	val detectionCropPaths: List<String> = emptyList(),
+	val ocrCropPaths: List<String> = emptyList(),
 	@Serializable(with = AnySerializer::class)
     var info: Any? = null
 )

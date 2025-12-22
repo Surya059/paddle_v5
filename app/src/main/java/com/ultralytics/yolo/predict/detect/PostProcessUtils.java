@@ -85,7 +85,10 @@ public class PostProcessUtils {
             float iouThreshold,
             int numItemsThreshold,
             int numClasses,
-            ArrayList<String> labels
+            ArrayList<String> labels,
+            int inputSize,
+            int originalW,
+            int originalH
     ) {
 
         ArrayList<DetectedObject> proposals = new ArrayList<>();
@@ -139,7 +142,13 @@ public class PostProcessUtils {
         ArrayList<DetectedObject> result = new ArrayList<>();
         for (DetectedObject obj : objects) {
 
-            RectF mappedBox = undoLetterboxNormalizedBox(obj.boundingBox, /*modelInputSize*/640, 2400, 1080);
+            // Map from model letterboxed space back to the original image
+            RectF mappedBox = undoLetterboxNormalizedBox(
+                    obj.boundingBox,
+                    inputSize,
+                    originalW,
+                    originalH
+            );
 
             DetectedObject det = new DetectedObject(
                 obj.confidence,

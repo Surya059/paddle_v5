@@ -198,6 +198,10 @@ class Predictor {
 		return inferenceTime
 	}
 
+	fun lastNativeTimes(): FloatArray? {
+		return paddlePredictor?.getLastTimes()
+	}
+
 	fun inputImage(): Bitmap? {
 		return inputImage
 	}

@@ -13,9 +13,11 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.Path
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.LayoutInflater
@@ -52,7 +54,6 @@ import com.google.gson.GsonBuilder
 import org.opencv.android.Utils
 import org.opencv.core.Mat
 import org.opencv.imgproc.Imgproc
-import org.opencv.videoio.VideoCapture
 import org.tensorflow.lite.examples.objectdetection.DetectionLog
 import org.tensorflow.lite.examples.objectdetection.DetectionLogWithImages
 import org.tensorflow.lite.examples.objectdetection.ObjectDetectorHelper
@@ -62,7 +63,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.FileWriter
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.cancel
 import org.tensorflow.lite.examples.objectdetection.detectors.OCRHelper
 import org.tensorflow.lite.examples.objectdetection.utils.ZipHelper
 import androidx.core.net.toUri
@@ -73,6 +73,7 @@ import androidx.core.app.ActivityCompat.startActivityForResult
 import androidx.core.content.ContentProviderCompat.requireContext
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.toRectF
+import androidx.lifecycle.lifecycleScope
 import com.google.gson.reflect.TypeToken
 import com.google.gson.stream.JsonWriter
 import java.io.BufferedWriter
@@ -86,7 +87,11 @@ import org.tensorflow.lite.examples.objectdetection.detectors.Category
 import org.tensorflow.lite.examples.objectdetection.detectors.OcrBlock
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.launch
 import org.tensorflow.lite.examples.objectdetection.detectors.PaddleOCRHelper
+import org.tensorflow.lite.examples.objectdetection.utils.OcrResultModel
+import org.tensorflow.lite.examples.objectdetection.detectors.OCRStage
+import org.tensorflow.lite.examples.objectdetection.utils.OcrClassConfig
 
 abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.DetectorListener {
 
@@ -158,12 +163,54 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 		"Finish Replay Cam"
 	)
 
-
-	val DEFAULT_FPS = 5
+	// Target sampling rate when processing saved videos
+	// (we pick ~1 frame per second based on timestamps)
+	val DEFAULT_FPS = 1
 
 //	private var objectDetectorHelper: ObjectDetectorHelper? = null
 
 	var listOfDetections = mutableStateListOf<DetectionResultImagePath>()
+
+	// Last selected video path (for Select Video workflows)
+	var lastVideoPath: String? = null
+
+	// When true, we treat the current run as a pure
+	// performance benchmark for video: no visualization
+	// or saving frames/crops, only timings.
+	private var videoBenchmarkMode: Boolean = false
+	private var videoDetTotalMs: Long = 0
+	private var videoOcrTotalMs: Long = 0
+	private var videoOcrDetTotalMs: Long = 0
+	private var videoOcrRotateTotalMs: Long = 0
+	private var videoOcrClsTotalMs: Long = 0
+	private var videoOcrRecTotalMs: Long = 0
+	private var videoTotalFrameMs: Long = 0
+	private var videoFrameCount: Long = 0
+	private var videoYoloDetCount: Long = 0
+	private var videoOcrDetCount: Long = 0
+	private var videoOcrClsCount: Long = 0
+	private var videoOcrRecCount: Long = 0
+
+	private var ocrClassConfig: OcrClassConfig? = null
+
+	open fun onSelectVideoClick() {
+		// Default no-op, override in subclasses that support video selection
+	}
+
+	// Hook for Benchmark button; default runs test images benchmark.
+	open fun onBenchmarkClick(fragmentScope: CoroutineScope) {
+		if (!isProcessing) {
+			isProcessing = true
+			fragmentScope.launch(Dispatchers.IO) {
+				this.processTestImage()
+			}
+		}
+	}
+
+	// Hook for Extract Frames button; default no-op.
+	open fun onExtractFramesClick(fragmentScope: CoroutineScope) {
+		// No-op by default; override in subclasses that support video frame extraction
+	}
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
@@ -174,30 +221,14 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 		container: ViewGroup?,
 		savedInstanceState: Bundle?
 	): View? {
+		val fragmentScope = lifecycleScope
 		return ComposeView(requireContext()).apply {
 			setContent {
 				Column {
 					Column {
-						if (isProcessing) {
-							Row(
-								modifier = Modifier
-									.align(Alignment.CenterHorizontally)
-									.padding(12.dp),
-								verticalAlignment = Alignment.CenterVertically,
-							) {
-								CircularProgressIndicator(
-									modifier = Modifier.size(32.dp)
-								)
-								Spacer(modifier = Modifier.width(26.dp))
-								Text(
-									text = "$currentProcessing...",
-									fontSize = 16.sp
-								)
-							}
-						}
 						Row(
 							modifier = Modifier
-								.padding(12.dp)
+								.padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 4.dp)
 								.fillMaxWidth()
 								.wrapContentHeight(),
 						) {
@@ -229,6 +260,95 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 								Text(text = if (!showResults) "Show Logs" else "Hide Logs")
 							}
 							Spacer(modifier = Modifier.width(16.dp))
+						}
+						Row(
+							modifier = Modifier
+								.padding(start = 12.dp, top = 4.dp, end = 12.dp, bottom = 12.dp)
+								.fillMaxWidth()
+								.wrapContentHeight(),
+							horizontalArrangement = Arrangement.Center
+						) {
+							Spacer(modifier = Modifier.width(12.dp))
+							Button(
+								onClick = {
+									if (!isProcessing) {
+										onSelectVideoClick()
+									}
+								},
+								enabled = !isProcessing,
+								modifier = Modifier
+									.wrapContentWidth()
+									.height(50.dp)
+									.weight(1f)
+							) {
+								Text(text = "Select Video")
+							}
+
+							Spacer(modifier = Modifier.width(8.dp))
+
+							Button(
+								onClick = {
+									if (!isProcessing) {
+										onExtractFramesClick(fragmentScope)
+									}
+								},
+								enabled = !isProcessing,
+								modifier = Modifier
+									.wrapContentWidth()
+									.height(50.dp)
+									.weight(1f)
+							) {
+								Text(text = "Extract Frames")
+							}
+
+							Spacer(modifier = Modifier.width(8.dp))
+
+							Button(
+								onClick = {
+									if (!isProcessing) {
+										onBenchmarkClick(fragmentScope)
+									}
+								},
+								enabled = !isProcessing,
+								modifier = Modifier
+									.wrapContentWidth()
+									.height(50.dp)
+									.weight(1f)
+							) {
+								Text(text = "Benchmark")
+							}
+							Spacer(modifier = Modifier.width(12.dp))
+						}
+
+						if (isProcessing) {
+							Row(
+								modifier = Modifier
+									.align(Alignment.CenterHorizontally)
+									.padding(top = 8.dp, bottom = 4.dp),
+								verticalAlignment = Alignment.CenterVertically,
+							) {
+								CircularProgressIndicator(
+									modifier = Modifier.size(24.dp)
+								)
+								Spacer(modifier = Modifier.width(16.dp))
+								Text(
+									text = "Processing...",
+									fontSize = 14.sp
+								)
+							}
+						}
+
+						if (currentProcessing.isNotBlank()) {
+							Row(
+								modifier = Modifier
+									.align(Alignment.Start)
+									.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+							) {
+								Text(
+									text = currentProcessing,
+									fontSize = 14.sp
+								)
+							}
 						}
 					}
 					if (showResults) {
@@ -367,7 +487,6 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 				activity?.runOnUiThread {
 					Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
 					jsonFile.delete()
-					processedImagesDir.deleteRecursively()
 					inputImagesDir.deleteRecursively()
 				}
 			},
@@ -512,9 +631,24 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 
 	suspend fun CoroutineScope.processTestImage() {
 		withContext(Dispatchers.Main) {
-			currentProcessing = "Processing Image"
+			currentProcessing = "Processing Benchmark Images"
+			listOfDetections.clear()
 		}
+
+		paddleOCRHelper = PaddleOCRHelper(requireContext())
 		System.loadLibrary("opencv_java4")
+
+		val modelPath = "models/PP-OCRv5_mobile"
+		val labelPath = "labels/ppocr_keys_ocrv5.txt"
+
+		paddleOCRHelper?.init(modelPath, labelPath)
+
+		objectDetectorHelper = ObjectDetectorHelper(
+			threshold = 0.2f,
+			numThreads = 10,
+			context = requireContext(),
+			objectDetectorListener = this@BaseDetectionFragment
+		)
 
 		var bitmap: Bitmap? = null
 		try {
@@ -558,30 +692,461 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 
 	}
 
-	fun CoroutineScope.processVideo(videoPath: String) {
-		listOfDetections.clear()
-		System.loadLibrary("opencv_java4") // Load OpenCV
-
-		val videoCapture = VideoCapture(videoPath)
-		val frame = Mat()
-		var frameCount = 0L
-
-		while (videoCapture.read(frame)) {
-			//only process every nth frame
-			if (frameCount++ % DEFAULT_FPS != 0L) {
-				continue
-			}
-			val aspectRatio = frame.height().toFloat() / frame.width().toFloat()
-
-			Log.d("ObjectDetection", "Frame count: $frameCount, Frame size: ${frame.size()}")
-			// Resize frame for TFLite
-			Imgproc.resize(frame, frame, org.opencv.core.Size(1280.0, 1280.0 * aspectRatio))
-			// Pass frame to TensorFlow Lite for object detection
-			detectObject(convertMatToBitmap(frame))
+	/**
+	 * Extract frames from a saved video into cache/ImageFrames so we can
+	 * reuse the same processing pipeline as screen recording (processImages).
+	 */
+	suspend fun CoroutineScope.extractVideoFramesToCache(videoPath: String) {
+		withContext(Dispatchers.Main) {
+			currentProcessing = "Extracting frames from video"
 		}
 
-		videoCapture.release()
-		cancel()
+		val retriever = android.media.MediaMetadataRetriever()
+		try {
+			retriever.setDataSource(videoPath)
+
+			val durationStr =
+				retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)
+					?: "0"
+			val durationMs = durationStr.toLongOrNull() ?: 0L
+			if (durationMs <= 0) {
+				Log.e("ObjectDetection", "Invalid video duration for $videoPath")
+				withContext(Dispatchers.Main) {
+					currentProcessing = "Invalid video duration"
+				}
+				return
+			}
+
+			// Prepare target directory (same as screen recording frames)
+			val imagesDir = File(requireContext().cacheDir, "ImageFrames")
+			if (imagesDir.exists()) {
+				imagesDir.deleteRecursively()
+			}
+			imagesDir.mkdirs()
+
+			val frameIntervalMs = 1000L / DEFAULT_FPS
+			val framesToProcess =
+				if (durationMs > 0) ((durationMs + frameIntervalMs - 1) / frameIntervalMs) else 0L
+
+			var t = 0L
+			var frameIndex = 0L
+			var framesSaved = 0L
+
+			while (t < durationMs) {
+				val currentTimeMs = t
+				val frameBitmap = retriever.getFrameAtTime(
+					currentTimeMs * 1000,
+					android.media.MediaMetadataRetriever.OPTION_CLOSEST
+				)
+
+				if (frameBitmap != null) {
+					val mutable = frameBitmap.copy(Bitmap.Config.ARGB_8888, true)
+					val file = File(imagesDir, "video_frame_$frameIndex.jpg")
+					FileOutputStream(file).use { out ->
+						mutable.compress(Bitmap.CompressFormat.JPEG, 50, out)
+					}
+					frameBitmap.recycle()
+					mutable.recycle()
+					frameIndex++
+					framesSaved++
+
+					if (framesSaved % 5L == 0L || framesSaved == 1L) {
+						withContext(Dispatchers.Main) {
+							val percent = if (framesToProcess > 0L) {
+								framesSaved * 100f / framesToProcess.toFloat()
+							} else 0f
+							currentProcessing =
+								"Extracting frames: $framesSaved / $framesToProcess (${String.format("%.1f", percent)}%)"
+						}
+					}
+				}
+
+				t += frameIntervalMs
+			}
+
+			withContext(Dispatchers.Main) {
+				currentProcessing = "Extracted $framesSaved frames from video"
+			}
+		} catch (e: Exception) {
+			Log.e("ObjectDetection", "Error extracting frames from video $videoPath: ${e.message}", e)
+			withContext(Dispatchers.Main) {
+				currentProcessing = "Error extracting frames from video"
+			}
+		} finally {
+			retriever.release()
+		}
+	}
+
+	fun CoroutineScope.processVideo(videoPath: String) {
+		// Pure video benchmark: don't keep per-frame visualizations
+		// or crops, just timings. Frames are expected to already be
+		// extracted into cache/ImageFrames (e.g., via extractVideoFramesToCache).
+		videoBenchmarkMode = true
+		videoDetTotalMs = 0
+		videoOcrTotalMs = 0
+		videoOcrDetTotalMs = 0
+		videoOcrRotateTotalMs = 0
+		videoOcrClsTotalMs = 0
+		videoOcrRecTotalMs = 0
+		videoTotalFrameMs = 0
+		videoFrameCount = 0
+		videoYoloDetCount = 0
+		videoOcrDetCount = 0
+		videoOcrClsCount = 0
+		videoOcrRecCount = 0
+
+		// Ensure detectors/OCR are initialized for this path as well
+		if (objectDetectorHelper == null) {
+			objectDetectorHelper = ObjectDetectorHelper(
+				threshold = 0.2f,
+				numThreads = 10,
+				context = requireContext(),
+				objectDetectorListener = this@BaseDetectionFragment
+			)
+		}
+		if (paddleOCRHelper == null) {
+			paddleOCRHelper = PaddleOCRHelper(requireContext())
+			System.loadLibrary("opencv_java4")
+			val modelPath = "models/PP-OCRv5_mobile"
+			val labelPath = "labels/ppocr_keys_ocrv5.txt"
+			paddleOCRHelper?.init(modelPath, labelPath)
+		}
+
+		listOfDetections.clear()
+
+		val retriever = android.media.MediaMetadataRetriever()
+		val start = SystemClock.uptimeMillis()
+		var framesProcessed = 0L
+		var totalDecodeMs = 0L
+		var totalCopyMs = 0L
+
+		// Values we want to keep for UI (video metadata)
+		var durationMs = 0L
+		var videoFpsText = "unknown"
+		var totalVideoFramesText = "unknown"
+		var framesToProcess = 0L
+
+		try {
+			// Use retriever only for metadata; frames come from cache/ImageFrames
+			retriever.setDataSource(videoPath)
+
+			val durationStr =
+				retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)
+					?: "0"
+			durationMs = durationStr.toLongOrNull() ?: 0L
+
+			val captureFpsStr =
+				retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE)
+			val captureFps = captureFpsStr?.toFloatOrNull()
+			val totalFramesMetaStr =
+				retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)
+			val totalFramesMeta = totalFramesMetaStr?.toLongOrNull()
+
+			val videoFps = when {
+				captureFps != null && captureFps > 0f -> captureFps
+				totalFramesMeta != null && totalFramesMeta > 0L && durationMs > 0L ->
+					(totalFramesMeta * 1000f) / durationMs.toFloat()
+				else -> 0f
+			}
+			videoFpsText = if (videoFps > 0f) "%.2f".format(videoFps) else "unknown"
+			val totalVideoFrames = totalFramesMeta ?: -1L
+			totalVideoFramesText =
+				if (totalVideoFrames > 0L) totalVideoFrames.toString() else "unknown"
+
+			// Frames are now taken from cache/ImageFrames, as with Start Recording
+			val imagesDir = File(requireContext().cacheDir, "ImageFrames")
+			val files = imagesDir.listFiles()?.sortedBy { it.name } ?: emptyList()
+			framesToProcess = files.size.toLong()
+
+			runCatching {
+				launch(Dispatchers.Main) {
+					currentProcessing =
+						"""
+						Video loaded:
+						- Duration: ${if (durationMs > 0) formatDurationMs(durationMs) else "unknown"}${if (durationMs > 0) " (${durationMs} ms)" else ""}
+						- Source video FPS: $videoFpsText
+						- Total frames (video): $totalVideoFramesText
+						- Extracted frames to process: $framesToProcess
+						""".trimIndent()
+				}
+			}
+
+			files.forEachIndexed { index, file ->
+				// Measure decode time (disk JPEG decode)
+				val decodeStart = SystemClock.uptimeMillis()
+				var bitmap: Bitmap? = null
+				try {
+					val options = BitmapFactory.Options().apply {
+						inJustDecodeBounds = true
+					}
+					BitmapFactory.decodeFile(file.absolutePath, options)
+					options.inSampleSize = calculateInSampleSize(options, 640, 640)
+					options.inJustDecodeBounds = false
+					options.inMutable = true
+
+					bitmap = BitmapFactory.decodeFile(file.absolutePath, options)
+				} catch (e: OutOfMemoryError) {
+					Log.e("VideoBenchmark", "OOM decoding ${file.name}", e)
+				} catch (e: Exception) {
+					Log.e("VideoBenchmark", "Error decoding ${file.name}: ${e.message}", e)
+				}
+				val decodeEnd = SystemClock.uptimeMillis()
+				totalDecodeMs += (decodeEnd - decodeStart)
+
+				if (bitmap != null) {
+					// Measure bitmap copy time before detection
+					val copyStart = SystemClock.uptimeMillis()
+					val mutable = bitmap.copy(bitmap.config ?: Bitmap.Config.ARGB_8888, true)
+					val copyEnd = SystemClock.uptimeMillis()
+					totalCopyMs += (copyEnd - copyStart)
+
+					Log.d(
+						"VideoBenchmark",
+						"Cached frame $index from ${file.name}: ${mutable.width}x${mutable.height}"
+					)
+					detectObject(mutable, fileName = file.nameWithoutExtension)
+					bitmap.recycle()
+					mutable.recycle()
+					framesProcessed++
+				}
+
+				// Update progress on screen while processing
+				val processedFrames = framesProcessed
+				val elapsedSoFar = SystemClock.uptimeMillis() - start
+				val effectiveFpsSoFar =
+					if (elapsedSoFar > 0 && processedFrames > 0)
+						processedFrames * 1000f / elapsedSoFar
+					else 0f
+				val progressPercent =
+					if (framesToProcess > 0L)
+						(processedFrames.toFloat() * 100f / framesToProcess.toFloat())
+					else 0f
+
+				// For video benchmark, also show running averages
+				val framesCountSoFar = if (videoBenchmarkMode) videoFrameCount else 0L
+				val avgDetSoFar: Float
+				val avgOcrSoFar: Float
+				val avgOcrDetSoFar: Float
+				val avgOcrRotateSoFar: Float
+				val avgOcrClsSoFar: Float
+				val avgOcrRecSoFar: Float
+				val avgFrameTotalSoFar: Float
+				val yoloDetSoFar: Long
+				val ocrDetSoFar: Long
+				val ocrClsSoFar: Long
+				val ocrRecSoFar: Long
+				if (videoBenchmarkMode && framesCountSoFar > 0L) {
+					avgDetSoFar = videoDetTotalMs.toFloat() / framesCountSoFar.toFloat()
+					avgOcrSoFar = videoOcrTotalMs.toFloat() / framesCountSoFar.toFloat()
+					avgOcrDetSoFar = videoOcrDetTotalMs.toFloat() / framesCountSoFar.toFloat()
+					avgOcrRotateSoFar = videoOcrRotateTotalMs.toFloat() / framesCountSoFar.toFloat()
+					avgOcrClsSoFar = videoOcrClsTotalMs.toFloat() / framesCountSoFar.toFloat()
+					avgOcrRecSoFar = videoOcrRecTotalMs.toFloat() / framesCountSoFar.toFloat()
+					avgFrameTotalSoFar = videoTotalFrameMs.toFloat() / framesCountSoFar.toFloat()
+					yoloDetSoFar = videoYoloDetCount
+					ocrDetSoFar = videoOcrDetCount
+					ocrClsSoFar = videoOcrClsCount
+					ocrRecSoFar = videoOcrRecCount
+				} else {
+					avgDetSoFar = 0f
+					avgOcrSoFar = 0f
+					avgOcrDetSoFar = 0f
+					avgOcrRotateSoFar = 0f
+					avgOcrClsSoFar = 0f
+					avgOcrRecSoFar = 0f
+					avgFrameTotalSoFar = 0f
+					yoloDetSoFar = 0L
+					ocrDetSoFar = 0L
+					ocrClsSoFar = 0L
+					ocrRecSoFar = 0L
+				}
+
+				runCatching {
+					launch(Dispatchers.Main) {
+						currentProcessing = buildString {
+							val progressText = String.format("%.1f", progressPercent)
+							val effFpsText = String.format("%.2f", effectiveFpsSoFar)
+							val avgDetText = String.format("%.2f", avgDetSoFar)
+							val avgOcrText = String.format("%.2f", avgOcrSoFar)
+							val avgOcrDetText = String.format("%.2f", avgOcrDetSoFar)
+							val avgOcrRotateText = String.format("%.2f", avgOcrRotateSoFar)
+							val avgOcrClsText = String.format("%.2f", avgOcrClsSoFar)
+							val avgOcrRecText = String.format("%.2f", avgOcrRecSoFar)
+							val avgFrameTotalText = String.format("%.2f", avgFrameTotalSoFar)
+							val avgDecodeSoFar = if (processedFrames > 0L)
+								totalDecodeMs.toFloat() / processedFrames.toFloat() else 0f
+							val avgCopySoFar = if (processedFrames > 0L)
+								totalCopyMs.toFloat() / processedFrames.toFloat() else 0f
+							val avgDecodeText = String.format("%.2f", avgDecodeSoFar)
+							val avgCopyText = String.format("%.2f", avgCopySoFar)
+
+							appendLine("Processing video (cached frames):")
+							appendLine(
+								"- Frame: $processedFrames / $framesToProcess " +
+									"(${progressText}%)"
+							)
+							appendLine(
+								"- Effective processing speed so far: " +
+									"${effFpsText} fps"
+							)
+							if (durationMs > 0) {
+								appendLine(
+									"- Video duration: ${formatDurationMs(durationMs)} (${durationMs} ms)"
+								)
+							}
+							appendLine("- Source video FPS: $videoFpsText")
+							appendLine("- Total frames (video): $totalVideoFramesText")
+							if (processedFrames > 0L) {
+								appendLine(
+									"- Decode time so far: ${totalDecodeMs} ms (avg ${avgDecodeText} ms/frame)"
+								)
+								appendLine(
+									"- Copy time so far: ${totalCopyMs} ms (avg ${avgCopyText} ms/frame)"
+								)
+							}
+
+							if (videoBenchmarkMode) {
+								if (framesCountSoFar > 0L) {
+									appendLine(
+										"- Detections so far: YOLO=$yoloDetSoFar, OCR det=$ocrDetSoFar, OCR cls=$ocrClsSoFar, OCR rec=$ocrRecSoFar"
+									)
+									appendLine(
+										"- Avg det time so far: ${avgDetText} ms/frame"
+									)
+									appendLine(
+										"- Avg OCR time so far: ${avgOcrText} ms/frame"
+									)
+									appendLine(
+										"- Avg OCR det time so far: " +
+											"${avgOcrDetText} ms/frame"
+									)
+									appendLine(
+										"- Avg OCR rotation time so far: " +
+											"${avgOcrRotateText} ms/frame"
+									)
+									appendLine(
+										"- Avg OCR classification time so far: " +
+											"${avgOcrClsText} ms/frame"
+									)
+									appendLine(
+										"- Avg OCR recognizer time so far: " +
+											"${avgOcrRecText} ms/frame"
+									)
+									appendLine(
+										"- Avg total pipeline time so far " +
+											"(detector + OCR): ${avgFrameTotalText} ms/frame"
+									)
+								} else {
+									appendLine(
+										"- Benchmark stats not available yet: 0 frames with completed detector+OCR."
+									)
+								}
+							}
+						}
+					}
+				}
+			}
+		} catch (e: Exception) {
+			Log.e("ObjectDetection", "Error processing cached frames for video $videoPath: ${e.message}", e)
+		} finally {
+			retriever.release()
+			val elapsed = SystemClock.uptimeMillis() - start
+			val fps = if (elapsed > 0 && framesProcessed > 0)
+				framesProcessed * 1000f / elapsed
+			else 0f
+
+			// Aggregate per-frame times from detections we collected
+			val frameCount: Int
+			val totalDetMs: Long
+			val totalOcrMs: Long
+			val totalOcrDetMs: Long
+			val totalOcrRotateMs: Long
+			val totalOcrClsMs: Long
+			val totalOcrRecMs: Long
+			val totalFrameMs: Long
+			val totalYoloDet: Long
+			val totalOcrDet: Long
+			val totalOcrCls: Long
+			val totalOcrRec: Long
+			if (videoBenchmarkMode) {
+				frameCount = videoFrameCount.toInt()
+				totalDetMs = videoDetTotalMs
+				totalOcrMs = videoOcrTotalMs
+				totalOcrDetMs = videoOcrDetTotalMs
+				totalOcrRotateMs = videoOcrRotateTotalMs
+				totalOcrClsMs = videoOcrClsTotalMs
+				totalOcrRecMs = videoOcrRecTotalMs
+				totalFrameMs = videoTotalFrameMs
+				totalYoloDet = videoYoloDetCount
+				totalOcrDet = videoOcrDetCount
+				totalOcrCls = videoOcrClsCount
+				totalOcrRec = videoOcrRecCount
+			} else {
+				frameCount = listOfDetections.size
+				totalDetMs = listOfDetections.sumOf { it.inferenceTime }
+				totalOcrMs = listOfDetections.sumOf { it.ocrTime }
+				totalOcrDetMs = listOfDetections.sumOf { it.ocrDetTime }
+				totalOcrRotateMs = listOfDetections.sumOf { it.ocrRotateTime }
+				totalOcrClsMs = listOfDetections.sumOf { it.ocrClsTime }
+				totalOcrRecMs = listOfDetections.sumOf { it.ocrRecTime }
+				totalFrameMs = listOfDetections.sumOf { it.totalTime }
+				totalYoloDet = listOfDetections.sumOf { it.detections.size.toLong() }
+				totalOcrDet = listOfDetections.sumOf { it.ocrDetections.size.toLong() }
+				// In non-benchmark modes we don't distinguish cls/rec counts, reuse det count
+				totalOcrCls = totalOcrDet
+				totalOcrRec = totalOcrDet
+			}
+			val avgDetMs = if (frameCount > 0) totalDetMs.toFloat() / frameCount else 0f
+			val avgOcrMs = if (frameCount > 0) totalOcrMs.toFloat() / frameCount else 0f
+			val avgOcrDetMs = if (frameCount > 0) totalOcrDetMs.toFloat() / frameCount else 0f
+			val avgOcrRotateMs = if (frameCount > 0) totalOcrRotateMs.toFloat() / frameCount else 0f
+			val avgOcrClsMs = if (frameCount > 0) totalOcrClsMs.toFloat() / frameCount else 0f
+			val avgOcrRecMs = if (frameCount > 0) totalOcrRecMs.toFloat() / frameCount else 0f
+			val avgFrameTotalMs = if (frameCount > 0) totalFrameMs.toFloat() / frameCount else 0f
+
+			runCatching {
+				launch(Dispatchers.Main) {
+					currentProcessing =
+						"""
+						Video processed (cached frames):
+						- Frames with detections: $frameCount
+						- Total time: ${elapsed} ms (~${"%.2f".format(fps)} fps over $framesProcessed frames)
+						- Avg object detection time: ${"%.2f".format(avgDetMs)} ms/frame
+						- Avg OCR time: ${"%.2f".format(avgOcrMs)} ms/frame
+						- Avg OCR det time: ${"%.2f".format(avgOcrDetMs)} ms/frame
+						- Avg OCR rotation time: ${"%.2f".format(avgOcrRotateMs)} ms/frame
+						- Avg OCR classification time: ${"%.2f".format(avgOcrClsMs)} ms/frame
+						- Avg OCR recognizer time: ${"%.2f".format(avgOcrRecMs)} ms/frame
+						- Avg total pipeline time (detector + OCR): ${"%.2f".format(avgFrameTotalMs)} ms/frame
+						- Decode time total (JPEG): ${totalDecodeMs} ms
+						- Copy time total: ${totalCopyMs} ms
+						- Model pipeline total (det+OCR): ${totalFrameMs} ms
+						- Total detections: YOLO=$totalYoloDet, OCR det=$totalOcrDet, OCR cls=$totalOcrCls, OCR rec=$totalOcrRec
+						- Video duration: ${if (durationMs > 0) formatDurationMs(durationMs) else "unknown"}${if (durationMs > 0) " (${durationMs} ms)" else ""}
+						- Source video FPS: $videoFpsText
+						- Total frames (video): $totalVideoFramesText
+						- Extracted frames processed: $framesProcessed
+						""".trimIndent()
+				}
+			}
+
+			// Reset benchmark mode
+			videoBenchmarkMode = false
+		}
+	}
+
+	private fun formatDurationMs(durationMs: Long): String {
+		val totalSeconds = durationMs / 1000
+		val ms = durationMs % 1000
+		val seconds = totalSeconds % 60
+		val minutes = (totalSeconds / 60) % 60
+		val hours = totalSeconds / 3600
+
+		return if (hours > 0) {
+			String.format("%d:%02d:%02d.%03d", hours, minutes, seconds, ms)
+		} else {
+			String.format("%02d:%02d.%03d", minutes, seconds, ms)
+		}
 	}
 
 	private fun detectObject(bitmap: Bitmap, fileName: String = "") {
@@ -701,6 +1266,7 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 				DetectionResultImagePath(
 					timeStamp = timestamp,
 					imagePath = imagePath,
+					ocrImagePath = "",
 					detections = detections,
 					emptyList(),
 					width = width,
@@ -826,6 +1392,196 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 		return bitmapFile.absolutePath
 	}
 
+	fun drawOcrDetections(
+		bitmap: Bitmap,
+		ocrDetections: List<OcrResultModel>,
+		fileName: String = ""
+	): String {
+		if (ocrDetections.isEmpty()) {
+			return saveBitmapToFile(bitmap, fileName = "${fileName}_ocr").absolutePath
+		}
+
+		val canvas = Canvas(bitmap)
+
+		val boxPaint = Paint().apply {
+			style = Paint.Style.STROKE
+			strokeWidth = 4f
+		}
+
+		val textPaint = Paint().apply {
+			color = Color.WHITE
+			textSize = 28f
+			isAntiAlias = true
+			typeface = Typeface.DEFAULT_BOLD
+		}
+
+		val bgPaint = Paint().apply {
+			style = Paint.Style.FILL
+			isAntiAlias = true
+		}
+
+		val random = java.util.Random()
+
+		ocrDetections.forEach { result ->
+			if (result.points.isEmpty()) return@forEach
+
+			// Build polygon path
+			val path = Path()
+			path.moveTo(result.points[0].x.toFloat(), result.points[0].y.toFloat())
+			for (i in 1 until result.points.size) {
+				val p = result.points[i]
+				path.lineTo(p.x.toFloat(), p.y.toFloat())
+			}
+			path.close()
+
+			// Compute bounding rect for text placement
+			var minX = Float.MAX_VALUE
+			var minY = Float.MAX_VALUE
+			var maxX = Float.MIN_VALUE
+			var maxY = Float.MIN_VALUE
+			result.points.forEach { p ->
+				if (p.x < minX) minX = p.x.toFloat()
+				if (p.y < minY) minY = p.y.toFloat()
+				if (p.x > maxX) maxX = p.x.toFloat()
+				if (p.y > maxY) maxY = p.y.toFloat()
+			}
+
+			val labelText = if (result.label.isNotBlank()) {
+				result.label
+			} else {
+				""
+			}
+
+			// Random color per OCR box
+			bgPaint.color = Color.argb(
+				220,
+				50 + random.nextInt(206),
+				50 + random.nextInt(206),
+				50 + random.nextInt(206)
+			)
+			boxPaint.color = bgPaint.color
+
+			// Draw polygon and semi-transparent fill
+			val fillPaint = Paint(bgPaint).apply { alpha = 60 }
+			canvas.drawPath(path, fillPaint)
+			canvas.drawPath(path, boxPaint)
+
+			if (labelText.isNotEmpty()) {
+				val textBounds = Rect()
+				textPaint.getTextBounds(labelText, 0, labelText.length, textBounds)
+
+				val padding = 8
+				val textX = minX
+				val textY = (minY - 4).coerceAtLeast(textBounds.height().toFloat() + padding)
+
+				val bgLeft = textX - padding
+				val bgTop = textY + textBounds.top - padding
+				val bgRight = textX + textBounds.width() + padding
+				val bgBottom = textY + textBounds.bottom + padding
+
+				canvas.drawRect(bgLeft, bgTop, bgRight, bgBottom, bgPaint)
+				canvas.drawText(labelText, textX, textY, textPaint)
+			}
+		}
+
+		val file = saveBitmapToFile(bitmap, fileName = "${fileName}_ocr")
+		return file.absolutePath
+	}
+
+	private fun cropDetectionPatches(
+		source: Bitmap,
+		detections: List<ObjectDetection>,
+		fileName: String
+	): List<String> {
+		val paths = mutableListOf<String>()
+		// Assume detection boxes are in 640x640 model space, as in drawDetections()
+		val scaleX = source.width.toFloat() / 640f
+		val scaleY = source.height.toFloat() / 640f
+
+		for ((index, detection) in detections.withIndex()) {
+			val box = detection.boundingBox
+
+			var left = (box.left * scaleX).toInt()
+			var top = (box.top * scaleY).toInt()
+			var right = (box.right * scaleX).toInt()
+			var bottom = (box.bottom * scaleY).toInt()
+
+			left = left.coerceIn(0, source.width - 1)
+			right = right.coerceIn(left + 1, source.width)
+			top = top.coerceIn(0, source.height - 1)
+			bottom = bottom.coerceIn(top + 1, source.height)
+
+			val width = right - left
+			val height = bottom - top
+
+			if (width <= 1 || height <= 1) {
+				paths.add("")
+				continue
+			}
+
+			try {
+				val crop = Bitmap.createBitmap(source, left, top, width, height)
+				val file = saveBitmapToFile(crop, "${fileName}_det_patch_$index")
+				crop.recycle()
+				paths.add(file.absolutePath)
+			} catch (e: Exception) {
+				Log.e("ObjectDetection", "Error cropping detection patch", e)
+				paths.add("")
+			}
+		}
+		return paths
+	}
+
+	private fun cropOcrPatches(
+		source: Bitmap,
+		ocrDetections: List<OcrResultModel>,
+		fileName: String
+	): List<String> {
+		val paths = mutableListOf<String>()
+		for ((index, result) in ocrDetections.withIndex()) {
+			if (result.points.isEmpty()) {
+				paths.add("")
+				continue
+			}
+
+			var minX = Float.MAX_VALUE
+			var minY = Float.MAX_VALUE
+			var maxX = Float.MIN_VALUE
+			var maxY = Float.MIN_VALUE
+
+			result.points.forEach { p ->
+				if (p.x < minX) minX = p.x.toFloat()
+				if (p.y < minY) minY = p.y.toFloat()
+				if (p.x > maxX) maxX = p.x.toFloat()
+				if (p.y > maxY) maxY = p.y.toFloat()
+			}
+
+			var left = minX.toInt().coerceIn(0, source.width - 1)
+			var top = minY.toInt().coerceIn(0, source.height - 1)
+			var right = maxX.toInt().coerceIn(left + 1, source.width)
+			var bottom = maxY.toInt().coerceIn(top + 1, source.height)
+
+			val width = right - left
+			val height = bottom - top
+
+			if (width <= 1 || height <= 1) {
+				paths.add("")
+				continue
+			}
+
+			try {
+				val crop = Bitmap.createBitmap(source, left, top, width, height)
+				val file = saveBitmapToFile(crop, "${fileName}_ocr_patch_$index")
+				crop.recycle()
+				paths.add(file.absolutePath)
+			} catch (e: Exception) {
+				Log.e("ObjectDetection", "Error cropping OCR patch", e)
+				paths.add("")
+			}
+		}
+		return paths
+	}
+
 
 //    fun drawDetections(bitmap: Bitmap, detections: List<ObjectDetection>, fileName: String = ""): String {
 //        val canvas = Canvas(bitmap)
@@ -927,67 +1683,151 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 		bitmap: Bitmap,
 		fileName: String
 	) {
+		val baseBitmap = bitmap.copy(bitmap.config ?: Bitmap.Config.ARGB_8888, true)
 		Log.d("detectionbgmi", results.joinToString { it.toString() + "\n" })
 		val completeResults = if (results.isNotEmpty()) results + (objectDetections) else results
-		val ocrRegions = completeResults
-			.filter { it.category.label in ocrClasses }
-			.map { it.boundingBox }
-		var resultsWithOcr: List<ObjectDetection> = listOf()
-//
-//		if (ocrRegions.isEmpty()) {
-////			val bitmapPath = drawDetections(bitmap, completeResults, fileName)
-//			val bitmapPath = ""
-//
-//			listOfDetections.add(
-//				DetectionResultImagePath(
-//					fileName,
-//					bitmapPath,
-//					completeResults,
-//					imageWidth,
-//					imageHeight,
-//					inferenceTime = inferenceTime
-//				)
-//			)
-//			return
-//		}
-//
-//		ocrHelper.extractTextFromRegions(
-//			requireContext(),
-//			bitmap,
-//			ocrRegions,
-//			results.any {
-//				it.category.label.equals(
-//					"Player Profile",
-//					ignoreCase = true
-//				)
-//			}
-//		) { it, textBlocks ->
-//			resultsWithOcr = completeResults.zip(it).map { (detection, text) ->
-//				detection.copy(
-//					ocrText = text,
-//					ocrBlocks = textBlocks.map {
-//						OcrBlock(
-//							it.text,
-//							it.boundingBox?.toRectF() ?: RectF()
-//						)
-//					})
-//			}
 
-		val ocrDetections = paddleOCRHelper?.runOCR(bitmap)
+		// Lazy-load OCR class config from assets
+		if (ocrClassConfig == null) {
+			ocrClassConfig = OcrClassConfig.loadFromAssets(requireContext())
+		}
+
+		// Run OCR per YOLO/object detection region:
+		// we skip Paddle's detector and treat each box as a text patch.
+		val ocrDetections = mutableListOf<OcrResultModel>()
+		var ocrTotalTime = 0L
+		var ocrDetTime = 0L
+		var ocrRotateTime = 0L
+		var ocrClsTime = 0L
+		var ocrRecTime = 0L
+
+		if (paddleOCRHelper != null && paddleOCRHelper?.isLoaded == true) {
+			// Detection boxes are in 640x640 model space; rescale to full image
+			val scaleX = baseBitmap.width.toFloat() / 640f
+			val scaleY = baseBitmap.height.toFloat() / 640f
+
+			for (det in results) {
+				// Optionally filter which classes go to OCR
+				val label = det.category.label
+				if (ocrClassConfig?.shouldRun(label) == false) {
+					continue
+				}
+
+				val box = det.boundingBox
+
+				var left = (box.left * scaleX).toInt()
+				var top = (box.top * scaleY).toInt()
+				var right = (box.right * scaleX).toInt()
+				var bottom = (box.bottom * scaleY).toInt()
+
+				left = left.coerceIn(0, baseBitmap.width - 1)
+				top = top.coerceIn(0, baseBitmap.height - 1)
+				right = right.coerceIn(left + 1, baseBitmap.width)
+				bottom = bottom.coerceIn(top + 1, baseBitmap.height)
+
+				val width = right - left
+				val height = bottom - top
+
+				if (width <= 1 || height <= 1) {
+					continue
+				}
+
+				try {
+					val crop = Bitmap.createBitmap(baseBitmap, left, top, width, height)
+
+					// Only recognition (no detection) on the YOLO patch.
+					val ocrPair = paddleOCRHelper?.runOCR(crop, OCRStage.RECOGNIZE)
+					val perBoxDetections = ocrPair?.second ?: emptyList()
+
+					// Accumulate native timing stats per box.
+					val times = paddleOCRHelper?.getLastTimes()
+					if (times != null && times.size >= 5) {
+						ocrTotalTime += times[0].toLong()
+						ocrDetTime += times[1].toLong()
+						ocrRotateTime += times[2].toLong()
+						ocrClsTime += times[3].toLong()
+						ocrRecTime += times[4].toLong()
+					}
+
+					// Map OCR points into full-image coordinates; if none,
+					// approximate them with the YOLO bounding box.
+					perBoxDetections.forEach { r ->
+						if (r.points.isEmpty()) {
+							r.addPoints(left, top)
+							r.addPoints(right, top)
+							r.addPoints(right, bottom)
+							r.addPoints(left, bottom)
+						} else {
+							r.points.forEach { p ->
+								p.x += left
+								p.y += top
+							}
+						}
+					}
+
+					ocrDetections.addAll(perBoxDetections)
+					crop.recycle()
+				} catch (e: Exception) {
+					Log.e("ObjectDetection", "Error running OCR on detection crop", e)
+				}
+			}
+		}
+
+		val totalTime = inferenceTime + ocrTotalTime
+
+		// In pure video benchmark mode, collect only timings and skip
+		// all visualization, saving, and cropping work.
+		if (videoBenchmarkMode) {
+			videoDetTotalMs += inferenceTime
+			videoOcrTotalMs += ocrTotalTime
+			videoOcrDetTotalMs += ocrDetTime
+			videoOcrRotateTotalMs += ocrRotateTime
+			videoOcrClsTotalMs += ocrClsTime
+			videoOcrRecTotalMs += ocrRecTime
+			videoTotalFrameMs += totalTime
+			videoFrameCount += 1
+			// Count detections/regions flowing through stages for stats
+			videoYoloDetCount += results.size.toLong()
+			val ocrRegionCount = ocrDetections.size.toLong()
+			videoOcrDetCount += ocrRegionCount
+			// In FULL mode, classifier and recognizer see the same regions
+			videoOcrClsCount += ocrRegionCount
+			videoOcrRecCount += ocrRegionCount
+
+			// Free the copy we created; the original bitmap is managed
+			// by the caller (processVideo) and will be recycled there.
+			baseBitmap.recycle()
+			return
+		}
 
 		activity?.runOnUiThread {
-//				val bitmapPath = drawDetections(bitmap, completeResults, fileName)
-			val bitmapPath = ""
+			val detBitmap = baseBitmap.copy(baseBitmap.config ?: Bitmap.Config.ARGB_8888, true)
+			val ocrBitmap = baseBitmap.copy(baseBitmap.config ?: Bitmap.Config.ARGB_8888, true)
+
+			val bitmapPath = drawDetections(detBitmap, completeResults, fileName)
+			val ocrBitmapPath = drawOcrDetections(ocrBitmap, ocrDetections, fileName)
+
+			val detectionCrops = cropDetectionPatches(baseBitmap, completeResults, fileName)
+			val ocrCrops = cropOcrPatches(baseBitmap, ocrDetections, fileName)
 
 			listOfDetections.add(
 				DetectionResultImagePath(
 					fileName,
 					bitmapPath,
+					ocrBitmapPath,
 					completeResults,
-					ocrDetections?.second ?: emptyList(),
+					ocrDetections,
 					imageWidth,
 					imageHeight,
-					inferenceTime = inferenceTime
+					inferenceTime = inferenceTime,
+					ocrTime = ocrTotalTime,
+					totalTime = totalTime,
+					ocrDetTime = ocrDetTime,
+					ocrRotateTime = ocrRotateTime,
+					ocrClsTime = ocrClsTime,
+					ocrRecTime = ocrRecTime,
+					detectionCropPaths = detectionCrops,
+					ocrCropPaths = ocrCrops
 				)
 			)
 		}

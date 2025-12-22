@@ -80,6 +80,10 @@ class PaddleOCRHelper(private val context: Context) {
 		return Pair(predictor!!.outputImage(), success)
 	}
 
+	fun getLastTimes(): FloatArray? {
+		return predictor?.lastNativeTimes()
+	}
+
 	/**
 	 * Release resources
 	 */

@@ -32,6 +32,14 @@ struct OCRPredictResult {
   int cls_label = -1;
 };
 
+struct OCRTimes {
+  float total_ms = 0.f;
+  float det_ms = 0.f;
+  float rotate_ms = 0.f;
+  float cls_ms = 0.f;
+  float rec_ms = 0.f;
+};
+
 struct ClsPredictResult {
   float cls_score;
   int cls_label = -1;
@@ -74,6 +82,8 @@ public:
                                                   int run_cls, int run_rec);
 
   virtual NET_TYPE get_net_flag() const;
+
+  const OCRTimes &get_times() const { return _times; }
 
 private:
   /**
@@ -127,5 +137,6 @@ private:
   std::unique_ptr<PPredictor> _rec_predictor;
   std::unique_ptr<PPredictor> _cls_predictor;
   OCR_Config _config;
+  OCRTimes _times;
 };
 } // namespace ppredictor

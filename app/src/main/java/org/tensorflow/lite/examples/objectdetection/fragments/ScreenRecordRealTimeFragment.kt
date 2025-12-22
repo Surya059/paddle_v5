@@ -23,6 +23,7 @@ import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContentProviderCompat.requireContext
 import androidx.core.content.ContextCompat
@@ -34,6 +35,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import org.tensorflow.lite.examples.objectdetection.ScreenImageRecordService
 import org.tensorflow.lite.examples.objectdetection.ScreenDataProvider
 import org.tensorflow.lite.examples.objectdetection.ScreenRecordService
@@ -73,23 +75,110 @@ class ScreenRecordRealTimeFragment : BaseDetectionFragment(), ScreenDataProvider
 
 
 	override fun onButtonClick() {
-
-//		viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-//			val time = measureTimeMillis {
-//				create5000RandomDetectionResults()
-//				createZipWithResults()
-//			}
-////			withContext(Dispatchers.Main) {
-////				Toast.makeText(requireContext(), "Time taken: $time ms", Toast.LENGTH_SHORT).show()
-////			}
-//		}
-//		testOOM()
-
-//		startDetection(context)
 		if (isServiceStarted.get())
 			stopRecording()
 		else
 			startScreenRecording()
+	}
+
+	private val pickVideo =
+		registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+			if (uri != null) {
+				viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+					try {
+						// Indicate we started handling the selected video
+						launch(Dispatchers.Main) {
+							isProcessing = true
+							currentProcessing = "Preparing selected video..."
+						}
+						Log.d("ObjectDetection", "Selected video URI: ${uri.path}")
+						val flag = Intent.FLAG_GRANT_READ_URI_PERMISSION
+						context?.contentResolver?.takePersistableUriPermission(uri, flag)
+					} catch (_: Exception) {
+						// Some providers don't support persistable permissions; ignore
+					}
+
+					try {
+						// Copy video from picker URI to local cache; this can take time
+						launch(Dispatchers.Main) {
+							currentProcessing = "Copying selected video to app storage..."
+						}
+						val videoFile = copyContentToFile(requireContext(), uri, "selected_video.mp4")
+						val videoPath = videoFile.absolutePath
+						lastVideoPath = videoPath
+						launch(Dispatchers.Main) {
+							currentProcessing =
+								"Video selected. Press Extract Frames to sample frames, then Benchmark."
+						}
+					} catch (e: Exception) {
+						Log.e("ObjectDetection", "Error processing selected video: ${e.message}")
+					} finally {
+						launch(Dispatchers.Main) {
+							isProcessing = false
+						}
+					}
+				}
+			} else {
+				Log.d("ObjectDetection", "No media selected")
+			}
+		}
+
+	override fun onSelectVideoClick() {
+		pickVideo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+	}
+
+	override fun onExtractFramesClick(fragmentScope: CoroutineScope) {
+		if (isProcessing) return
+		val path = lastVideoPath
+		fragmentScope.launch(Dispatchers.IO) {
+			if (path == null) {
+				launch(Dispatchers.Main) {
+					currentProcessing = "No video selected. Please press Select Video first."
+				}
+				return@launch
+			}
+			launch(Dispatchers.Main) {
+				isProcessing = true
+				currentProcessing = "Extracting frames from selected video..."
+			}
+			listOfDetections.clear()
+			extractVideoFramesToCache(path)
+			launch(Dispatchers.Main) {
+				isProcessing = false
+			}
+		}
+	}
+
+	override fun onBenchmarkClick(fragmentScope: CoroutineScope) {
+		if (isProcessing) return
+		val path = lastVideoPath
+		fragmentScope.launch(Dispatchers.IO) {
+			val imagesDir = File(requireContext().cacheDir, "ImageFrames")
+			if (path == null) {
+				launch(Dispatchers.Main) {
+					currentProcessing = "No video selected. Please press Select Video first."
+				}
+				return@launch
+			}
+			if (!imagesDir.exists() || imagesDir.listFiles()?.isEmpty() != false) {
+				launch(Dispatchers.Main) {
+					currentProcessing = "No extracted frames found. Please press Extract Frames first."
+				}
+				return@launch
+			}
+
+			launch(Dispatchers.Main) {
+				isProcessing = true
+				currentProcessing = "Running benchmark on extracted frames..."
+				listOfDetections.clear()
+			}
+
+			processVideo(path)
+
+			launch(Dispatchers.Main) {
+				isProcessing = false
+			}
+		}
 	}
 
 
@@ -236,7 +325,17 @@ class ScreenRecordRealTimeFragment : BaseDetectionFragment(), ScreenDataProvider
 	) {
 		val bitmapPath = drawDetections(bitmap, results)
 		viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
-			listOfDetections.add(DetectionResultImagePath( "", bitmapPath, results, emptyList(),imageWidth, imageHeight))
+			listOfDetections.add(
+				DetectionResultImagePath(
+					timeStamp = "",
+					imagePath = bitmapPath,
+					ocrImagePath = "",
+					detections = results,
+					ocrDetections = emptyList(),
+					width = imageWidth,
+					height = imageHeight
+				)
+			)
 			Toast.makeText(requireContext(), results.joinToString { it.category.label }, Toast.LENGTH_SHORT).show()
 		}
 	}
@@ -245,4 +344,3 @@ class ScreenRecordRealTimeFragment : BaseDetectionFragment(), ScreenDataProvider
 
 
 }
-

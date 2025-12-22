@@ -8,8 +8,11 @@
 #include "ocr_crnn_process.h"
 #include "ocr_db_post_process.h"
 #include "preprocess.h"
+#include <chrono>
 
 namespace ppredictor {
+
+using Clock = std::chrono::steady_clock;
 
 OCR_PPredictor::OCR_PPredictor(const OCR_Config &config) : _config(config) {}
 
@@ -79,11 +82,20 @@ visual_img(const std::vector<std::vector<std::vector<int>>> &filter_boxes,
 std::vector<OCRPredictResult>
 OCR_PPredictor::infer_ocr(cv::Mat &origin, int max_size_len, int run_det,
                           int run_cls, int run_rec) {
+  _times = OCRTimes{};
+  auto total_start = Clock::now();
   LOGI("ocr cpp start *****************");
   LOGI("ocr cpp det: %d, cls: %d, rec: %d", run_det, run_cls, run_rec);
   std::vector<OCRPredictResult> ocr_results;
   if (run_det) {
+    auto det_start = Clock::now();
     infer_det(origin, max_size_len, ocr_results);
+    auto det_end = Clock::now();
+    _times.det_ms =
+        std::chrono::duration_cast<std::chrono::microseconds>(det_end -
+                                                               det_start)
+            .count() /
+        1000.f;
   }
   if (run_rec) {
     if (ocr_results.size() == 0) {
@@ -94,7 +106,14 @@ OCR_PPredictor::infer_ocr(cv::Mat &origin, int max_size_len, int run_det,
       infer_rec(origin, run_cls, ocr_results[i]);
     }
   } else if (run_cls) {
+    auto cls_start = Clock::now();
     ClsPredictResult cls_res = infer_cls(origin);
+    auto cls_end = Clock::now();
+    _times.cls_ms +=
+        std::chrono::duration_cast<std::chrono::microseconds>(cls_end -
+                                                               cls_start)
+            .count() /
+        1000.f;
     OCRPredictResult res;
     res.cls_score = cls_res.cls_score;
     res.cls_label = cls_res.cls_label;
@@ -102,6 +121,12 @@ OCR_PPredictor::infer_ocr(cv::Mat &origin, int max_size_len, int run_det,
   }
 
   LOGI("ocr cpp end *****************");
+  auto total_end = Clock::now();
+  _times.total_ms =
+      std::chrono::duration_cast<std::chrono::microseconds>(total_end -
+                                                             total_start)
+          .count() /
+      1000.f;
   return ocr_results;
 }
 
@@ -191,17 +216,33 @@ void OCR_PPredictor::infer_rec(const cv::Mat &origin_img, int run_cls,
   const std::vector<std::vector<int>> &box = ocr_result.points;
   cv::Mat crop_img;
   if (box.size() > 0) {
+    auto rot_start = Clock::now();
     crop_img = get_rotate_crop_image(origin_img, box);
+    auto rot_end = Clock::now();
+    _times.rotate_ms +=
+        std::chrono::duration_cast<std::chrono::microseconds>(rot_end -
+                                                               rot_start)
+            .count() /
+        1000.f;
   } else {
     crop_img = origin_img;
   }
 
   if (run_cls) {
+    auto cls_start = Clock::now();
     ClsPredictResult cls_res = infer_cls(crop_img);
+    auto cls_end = Clock::now();
+    _times.cls_ms +=
+        std::chrono::duration_cast<std::chrono::microseconds>(cls_end -
+                                                               cls_start)
+            .count() /
+        1000.f;
     crop_img = cls_res.img;
     ocr_result.cls_score = cls_res.cls_score;
     ocr_result.cls_label = cls_res.cls_label;
   }
+
+  auto rec_start = Clock::now();
 
   float wh_ratio = float(crop_img.cols) / float(crop_img.rows);
   cv::Mat input_image = crnn_resize_img(crop_img, wh_ratio);
@@ -243,6 +284,13 @@ void OCR_PPredictor::infer_rec(const cv::Mat &origin_img, int run_cls,
   score /= count;
   ocr_result.score = score;
   LOGI("ocr cpp rec word size %ld", count);
+
+  auto rec_end = Clock::now();
+  _times.rec_ms +=
+      std::chrono::duration_cast<std::chrono::microseconds>(rec_end -
+                                                             rec_start)
+          .count() /
+      1000.f;
 }
 
 ClsPredictResult OCR_PPredictor::infer_cls(const cv::Mat &img, float thresh) {

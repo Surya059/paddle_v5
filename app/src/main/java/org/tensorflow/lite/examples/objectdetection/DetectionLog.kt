@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -78,17 +79,151 @@ fun DetectionLogWithImages(listOfDetections: SnapshotStateList<DetectionResultIm
             )
         }
         items(listOfDetections) { detectionResult ->
-            //Display bitmap according to size
-            AsyncImage(
-                model = detectionResult.imagePath,
-                contentScale = ContentScale.Fit,
-                contentDescription = null,
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 200.dp, max = 640.dp)
-                    .background(Color.Black)
-                    .border(width = 1.dp, color = androidx.compose.ui.graphics.Color.Gray)
-            )
+                    .padding(bottom = 12.dp)
+            ) {
+                // Display object detection visualization
+                AsyncImage(
+                    model = detectionResult.imagePath,
+                    contentScale = ContentScale.Fit,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 200.dp, max = 640.dp)
+                        .background(Color.Black)
+                        .border(width = 1.dp, color = Color.Gray)
+                )
+
+                Spacer(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                )
+
+                // Display OCR visualization (if available)
+                if (detectionResult.ocrImagePath.isNotEmpty()) {
+                    Spacer(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                    )
+                    AsyncImage(
+                        model = detectionResult.ocrImagePath,
+                        contentScale = ContentScale.Fit,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 200.dp, max = 640.dp)
+                            .background(Color.Black)
+                            .border(width = 1.dp, color = Color.Gray)
+                    )
+                }
+
+                Text(
+                    text = "Total time taken to process: ${detectionResult.totalTime} ms",
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+                Text(
+                    text = "Object detection time: ${detectionResult.inferenceTime} ms",
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+                Text(
+                    text = "Total OCR time: ${detectionResult.ocrTime} ms",
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+                Text(
+                    text = "OCR detection time: ${detectionResult.ocrDetTime} ms",
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+                Text(
+                    text = "OCR rotation time: ${detectionResult.ocrRotateTime} ms",
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+                Text(
+                    text = "OCR classification time: ${detectionResult.ocrClsTime} ms",
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+                Text(
+                    text = "OCR recognition (CRNN) time: ${detectionResult.ocrRecTime} ms",
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+
+                // Detection crops
+                if (detectionResult.detectionCropPaths.isNotEmpty()) {
+                    Spacer(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                    )
+                    Text(
+                        text = "Detection patches:",
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                    detectionResult.detections.forEachIndexed { index, det ->
+                        val cropPath = detectionResult.detectionCropPaths.getOrNull(index)
+                        if (!cropPath.isNullOrEmpty()) {
+                            Spacer(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(4.dp)
+                            )
+                            AsyncImage(
+                                model = cropPath,
+                                contentScale = ContentScale.Fit,
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 80.dp, max = 200.dp)
+                                    .background(Color.Black)
+                                    .border(width = 1.dp, color = Color.Gray)
+                            )
+                            Text(
+                                text = "Det ${index + 1}: ${det.category.label} (%.2f)".format(det.category.confidence),
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                        }
+                    }
+                }
+
+                // OCR crops
+                if (detectionResult.ocrCropPaths.isNotEmpty()) {
+                    Spacer(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                    )
+                    Text(
+                        text = "OCR patches:",
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                    detectionResult.ocrDetections.forEachIndexed { index, r ->
+                        val cropPath = detectionResult.ocrCropPaths.getOrNull(index)
+                        if (!cropPath.isNullOrEmpty()) {
+                            Spacer(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(4.dp)
+                            )
+                            AsyncImage(
+                                model = cropPath,
+                                contentScale = ContentScale.Fit,
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 80.dp, max = 200.dp)
+                                    .background(Color.Black)
+                                    .border(width = 1.dp, color = Color.Gray)
+                            )
+                            Text(
+                                text = "Text: ${r.label} (%.2f)".format(r.confidence),
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                        }
+                    }
+                }
+            }
             Spacer(
                 modifier = Modifier
                     .fillMaxWidth()

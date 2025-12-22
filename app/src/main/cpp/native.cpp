@@ -118,3 +118,24 @@ Java_org_tensorflow_lite_examples_objectdetection_utils_OCRPredictorNative_relea
       (ppredictor::OCR_PPredictor *)java_pointer;
   delete ppredictor;
 }
+
+extern "C" JNIEXPORT jfloatArray JNICALL
+Java_org_tensorflow_lite_examples_objectdetection_utils_OCRPredictorNative_getTimes(
+    JNIEnv *env, jobject thiz, jlong java_pointer) {
+  if (java_pointer == 0) {
+    LOGE("JAVA pointer is NULL in getTimes");
+    return nullptr;
+  }
+
+  ppredictor::OCR_PPredictor *pp =
+      (ppredictor::OCR_PPredictor *)java_pointer;
+  const ppredictor::OCRTimes &t = pp->get_times();
+
+  jfloatArray arr = env->NewFloatArray(5);
+  if (arr == nullptr) {
+    return nullptr;
+  }
+  float tmp[5] = {t.total_ms, t.det_ms, t.rotate_ms, t.cls_ms, t.rec_ms};
+  env->SetFloatArrayRegion(arr, 0, 5, tmp);
+  return arr;
+}

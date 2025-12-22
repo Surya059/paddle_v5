@@ -64,6 +64,15 @@ public class OCRPredictorNative {
 
     protected native float[] forward(long pointer, Bitmap originalImage,int max_size_len, int run_det, int run_cls, int run_rec);
 
+    protected native float[] getTimes(long pointer);
+
+    public float[] getLastTimes() {
+        if (nativePointer == 0) {
+            return null;
+        }
+        return getTimes(nativePointer);
+    }
+
     protected native void release(long pointer);
 
     private ArrayList<OcrResultModel> postprocess(float[] raw) {
