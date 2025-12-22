@@ -103,6 +103,10 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 
 	var objectDetectorHelper: ObjectDetectorHelper? = null
 
+	// Controls whether we generate visualization artifacts (overlays, crops, etc.)
+	// in onResults(). Screen recording can turn this off when only benchmarking.
+	var enableVisualization: Boolean = true
+
 	var ctaText by mutableStateOf("Start Recording")
 
 
@@ -261,65 +265,6 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 							}
 							Spacer(modifier = Modifier.width(16.dp))
 						}
-						Row(
-							modifier = Modifier
-								.padding(start = 12.dp, top = 4.dp, end = 12.dp, bottom = 12.dp)
-								.fillMaxWidth()
-								.wrapContentHeight(),
-							horizontalArrangement = Arrangement.Center
-						) {
-							Spacer(modifier = Modifier.width(12.dp))
-							Button(
-								onClick = {
-									if (!isProcessing) {
-										onSelectVideoClick()
-									}
-								},
-								enabled = !isProcessing,
-								modifier = Modifier
-									.wrapContentWidth()
-									.height(50.dp)
-									.weight(1f)
-							) {
-								Text(text = "Select Video")
-							}
-
-							Spacer(modifier = Modifier.width(8.dp))
-
-							Button(
-								onClick = {
-									if (!isProcessing) {
-										onExtractFramesClick(fragmentScope)
-									}
-								},
-								enabled = !isProcessing,
-								modifier = Modifier
-									.wrapContentWidth()
-									.height(50.dp)
-									.weight(1f)
-							) {
-								Text(text = "Extract Frames")
-							}
-
-							Spacer(modifier = Modifier.width(8.dp))
-
-							Button(
-								onClick = {
-									if (!isProcessing) {
-										onBenchmarkClick(fragmentScope)
-									}
-								},
-								enabled = !isProcessing,
-								modifier = Modifier
-									.wrapContentWidth()
-									.height(50.dp)
-									.weight(1f)
-							) {
-								Text(text = "Benchmark")
-							}
-							Spacer(modifier = Modifier.width(12.dp))
-						}
-
 						if (isProcessing) {
 							Row(
 								modifier = Modifier
@@ -1775,8 +1720,9 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 
 		val totalTime = inferenceTime + ocrTotalTime
 
-		// In pure video benchmark mode, collect only timings and skip
-		// all visualization, saving, and cropping work.
+		// In video benchmark mode, always collect timing statistics for this frame.
+		// We still allow visualization/cropping to run so that benchmarks and
+		// visual outputs are both available.
 		if (videoBenchmarkMode) {
 			videoDetTotalMs += inferenceTime
 			videoOcrTotalMs += ocrTotalTime
@@ -1793,11 +1739,6 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 			// In FULL mode, classifier and recognizer see the same regions
 			videoOcrClsCount += ocrRegionCount
 			videoOcrRecCount += ocrRegionCount
-
-			// Free the copy we created; the original bitmap is managed
-			// by the caller (processVideo) and will be recycled there.
-			baseBitmap.recycle()
-			return
 		}
 
 		activity?.runOnUiThread {
