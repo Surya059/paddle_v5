@@ -30,8 +30,8 @@ YoloDetector(
 
 //         val modelPath = "YOLO11n-catsdogs_float32.tflite"
 //         val metadataPath = "metadata.yaml"
-        val modelPath = "best_float16_7_oct.tflite"
-        val metadataPath = "metadata_7_oct.yaml"
+        val modelPath = "model_float16.tflite"
+        val metadataPath = "metadata.yaml"
 
         val config = LocalYoloModel(
             "detect",

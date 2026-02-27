@@ -1,4 +1,4 @@
-# Install script for directory: /Users/rooter/Downloads/pub-yolo-android/app/src/main/cpp
+# Install script for directory: /Users/rooter/Documents/Android/Github/paddle_v5_oc/app/src/main/cpp
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
@@ -50,5 +50,5 @@ endif()
 
 string(REPLACE ";" "\n" CMAKE_INSTALL_MANIFEST_CONTENT
        "${CMAKE_INSTALL_MANIFEST_FILES}")
-file(WRITE "/Users/rooter/Downloads/pub-yolo-android/app/.cxx/RelWithDebInfo/6p55412d/arm64-v8a/${CMAKE_INSTALL_MANIFEST}"
+file(WRITE "/Users/rooter/Documents/Android/Github/paddle_v5_oc/app/.cxx/RelWithDebInfo/6p55412d/arm64-v8a/${CMAKE_INSTALL_MANIFEST}"
      "${CMAKE_INSTALL_MANIFEST_CONTENT}")

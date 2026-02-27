@@ -549,6 +549,7 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 			context = requireContext(),
 			objectDetectorListener = this@BaseDetectionFragment
 		)
+
 		if (imagesDir.exists()) {
 			imagesDir.listFiles()?.sortedBy { it.name }?.forEachIndexed { index, file ->
 				currentProcessing = "Spawning Data ${index + 1} of $totalSize"
@@ -1880,7 +1881,7 @@ abstract class BaseDetectionFragment : Fragment(), ObjectDetectorHelper.Detector
 						imagePath = "",
 						ocrImagePath = "",
 						detections = completeResults,
-						ocrDetections = ocrDetections,
+						ocrDetections = listOf(),
 						width = imageWidth,
 						height = imageHeight,
 						inferenceTime = inferenceTime,

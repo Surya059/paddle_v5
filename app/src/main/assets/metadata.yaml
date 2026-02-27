@@ -1,98 +1,71 @@
-description: Ultralytics YOLO11n model trained on /usr/src/ultralytics/ultralytics/cfg/datasets/coco.yaml
+description: Ultralytics YOLO11n model exported for Rooter Android
 author: Ultralytics
-date: '2025-01-27T22:57:15.342648'
-version: 8.3.68
+date: '2026-02-23T08:31:09.733951Z'
+version: 8.4.14
 license: AGPL-3.0 License (https://ultralytics.com/license)
 docs: https://docs.ultralytics.com
 stride: 32
 task: detect
 batch: 1
 imgsz:
-- 320
-- 320
+- 640
+- 640
 names:
-  0: person
-  1: bicycle
-  2: car
-  3: motorcycle
-  4: airplane
-  5: bus
-  6: train
-  7: truck
-  8: boat
-  9: traffic light
-  10: fire hydrant
-  11: stop sign
-  12: parking meter
-  13: bench
-  14: bird
-  15: cat
-  16: dog
-  17: horse
-  18: sheep
-  19: cow
-  20: elephant
-  21: bear
-  22: zebra
-  23: giraffe
-  24: backpack
-  25: umbrella
-  26: handbag
-  27: tie
-  28: suitcase
-  29: frisbee
-  30: skis
-  31: snowboard
-  32: sports ball
-  33: kite
-  34: baseball bat
-  35: baseball glove
-  36: skateboard
-  37: surfboard
-  38: tennis racket
-  39: bottle
-  40: wine glass
-  41: cup
-  42: fork
-  43: knife
-  44: spoon
-  45: bowl
-  46: banana
-  47: apple
-  48: sandwich
-  49: orange
-  50: broccoli
-  51: carrot
-  52: hot dog
-  53: pizza
-  54: donut
-  55: cake
-  56: chair
-  57: couch
-  58: potted plant
-  59: bed
-  60: dining table
-  61: toilet
-  62: tv
-  63: laptop
-  64: mouse
-  65: remote
-  66: keyboard
-  67: cell phone
-  68: microwave
-  69: oven
-  70: toaster
-  71: sink
-  72: refrigerator
-  73: book
-  74: clock
-  75: vase
-  76: scissors
-  77: teddy bear
-  78: hair drier
-  79: toothbrush
-args:
-  batch: 1
-  half: false
-  int8: false
-  nms: false
+  0: Killfeed
+  1: Teammate List
+  2: Remaining Players Count
+  3: Finished Players Count
+  4: Parachute
+  5: Mini Map
+  6: Car Direction Control
+  7: Date and Time
+  8: Selected Mode
+  9: Backpack
+  10: Recall Status
+  11: Inventory Items
+  12: HealthStuff
+  13: Battery and Latency
+  14: Health Bar
+  15: Free Look Eye
+  16: Safe Zone Timer
+  17: Gun
+  18: Vehicle Speed
+  19: Scope In/Out
+  20: Movement Control
+  21: Fire and Reload
+  22: Joystick
+  23: Teammates Chat Message
+  24: Enemy Footsteps
+  25: Airplane
+  26: Spectate Player
+  27: Squad Ranking
+  28: Player Profile
+  29: FPP-TPP Switch Option
+  30: Shop Currency
+  31: Fuel in Vehicle
+  32: Seating Option
+  33: Recall Request
+  34: Type of Scope
+  35: Companion
+  36: Small Buttons
+  37: vertical measure
+  38: grenadethrow
+  39: Ranked Match
+  40: Unranked Match
+  41: SpaceStuff
+  42: Crosshair
+  43: Companion Spectating
+  44: Vehicle
+  45: Fist
+  46: Player's Character
+  47: Melee Blade
+  48: Scope View
+  49: Match Result
+  50: Player UID
+  51: Profile Profile Icon
+  52: Start Matchmaking button
+  53: Assistant Ray
+  54: Player Lobby
+  55: Player Showcase
+  56: Exit Match Button
+  57: Cancel Matchmaking Button

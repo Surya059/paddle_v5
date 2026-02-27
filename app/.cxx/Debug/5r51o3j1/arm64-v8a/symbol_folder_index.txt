@@ -1,1 +1,1 @@
-/Users/rooter/Downloads/pub-yolo-android/app/build/intermediates/cxx/Debug/5r51o3j1/obj/arm64-v8a
+/Users/rooter/Documents/Android/Github/paddle_v5_oc/app/build/intermediates/cxx/Debug/5r51o3j1/obj/arm64-v8a

@@ -42,7 +42,7 @@ rule CUSTOM_COMMAND
 # Rule for re-running cmake.
 
 rule RERUN_CMAKE
-  command = /Users/rooter/Library/Android/sdk/cmake/3.22.1/bin/cmake --regenerate-during-build -S/Users/rooter/Downloads/pub-yolo-android/app/src/main/cpp -B/Users/rooter/Downloads/pub-yolo-android/app/.cxx/RelWithDebInfo/6p55412d/arm64-v8a
+  command = /Users/rooter/Library/Android/sdk/cmake/3.22.1/bin/cmake --regenerate-during-build -S/Users/rooter/Documents/Android/Github/paddle_v5_oc/app/src/main/cpp -B/Users/rooter/Documents/Android/Github/paddle_v5_oc/app/.cxx/RelWithDebInfo/6p55412d/arm64-v8a
   description = Re-running CMake...
   generator = 1
 

@@ -1,19 +1,19 @@
 {
   "buildFiles": [
-    "/Users/rooter/Downloads/pub-yolo-android/app/src/main/cpp/CMakeLists.txt"
+    "/Users/rooter/Documents/Android/Github/paddle_v5_oc/app/src/main/cpp/CMakeLists.txt"
   ],
   "cleanCommandsComponents": [
     [
       "/Users/rooter/Library/Android/sdk/cmake/3.22.1/bin/ninja",
       "-C",
-      "/Users/rooter/Downloads/pub-yolo-android/app/.cxx/Debug/5r51o3j1/arm64-v8a",
+      "/Users/rooter/Documents/Android/Github/paddle_v5_oc/app/.cxx/Debug/5r51o3j1/arm64-v8a",
       "clean"
     ]
   ],
   "buildTargetsCommandComponents": [
     "/Users/rooter/Library/Android/sdk/cmake/3.22.1/bin/ninja",
     "-C",
-    "/Users/rooter/Downloads/pub-yolo-android/app/.cxx/Debug/5r51o3j1/arm64-v8a",
+    "/Users/rooter/Documents/Android/Github/paddle_v5_oc/app/.cxx/Debug/5r51o3j1/arm64-v8a",
     "{LIST_OF_TARGETS_TO_BUILD}"
   ],
   "libraries": {
@@ -21,9 +21,9 @@
       "toolchain": "toolchain",
       "abi": "arm64-v8a",
       "artifactName": "image_processing",
-      "output": "/Users/rooter/Downloads/pub-yolo-android/app/build/intermediates/cxx/Debug/5r51o3j1/obj/arm64-v8a/libimage_processing.so",
+      "output": "/Users/rooter/Documents/Android/Github/paddle_v5_oc/app/build/intermediates/cxx/Debug/5r51o3j1/obj/arm64-v8a/libimage_processing.so",
       "runtimeFiles": [
-        "/Users/rooter/Downloads/pub-yolo-android/app/PaddleLite/cxx/libs/arm64-v8a/libpaddle_light_api_shared.so"
+        "/Users/rooter/Documents/Android/Github/paddle_v5_oc/app/PaddleLite/cxx/libs/arm64-v8a/libpaddle_light_api_shared.so"
       ]
     }
   },

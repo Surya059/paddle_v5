@@ -1,3 +1,3 @@
-/Users/rooter/Downloads/pub-yolo-android/app/.cxx/RelWithDebInfo/6p55412d/arm64-v8a/CMakeFiles/image_processing.dir
-/Users/rooter/Downloads/pub-yolo-android/app/.cxx/RelWithDebInfo/6p55412d/arm64-v8a/CMakeFiles/edit_cache.dir
-/Users/rooter/Downloads/pub-yolo-android/app/.cxx/RelWithDebInfo/6p55412d/arm64-v8a/CMakeFiles/rebuild_cache.dir
+/Users/rooter/Documents/Android/Github/paddle_v5_oc/app/.cxx/RelWithDebInfo/6p55412d/arm64-v8a/CMakeFiles/image_processing.dir
+/Users/rooter/Documents/Android/Github/paddle_v5_oc/app/.cxx/RelWithDebInfo/6p55412d/arm64-v8a/CMakeFiles/edit_cache.dir
+/Users/rooter/Documents/Android/Github/paddle_v5_oc/app/.cxx/RelWithDebInfo/6p55412d/arm64-v8a/CMakeFiles/rebuild_cache.dir
